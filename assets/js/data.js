@@ -195,7 +195,8 @@ var CAT = {
   script: "固定脚本",
   ai: "AI 辅助",
   expert: "专家审阅",
-  consult: "专家会诊"
+  consult: "专家会诊",
+  human: "人工介入"
 };
 var STAT = {
   done: { t: "已完成", c: "st-done" },
@@ -524,6 +525,114 @@ var PROJECT_CONTEXTS = {
   }
 };
 
+/* ---- 人工介入（HUMAN-IN-THE-LOOP）---- */
+
+/** 介入触发方式：决定该门禁在什么条件下真正拦截链路。 */
+var INTERVENTION_TRIGGERS = { always: "始终介入", risk: "风险阈值触发", manual: "仅人工发起" };
+/** 超时处理策略：人工在时限内未处理时链路如何继续。 */
+var INTERVENTION_TIMEOUTS = {
+  block: "阻断等待人工",
+  "auto-pass": "超时自动放行",
+  escalate: "超时升级上级"
+};
+/** 动作效果：由动作名关键词推断，决定处理后链路走向。 */
+var INTERVENTION_EFFECTS = {
+  pass: { label: "放行", tone: "pass" },
+  reject: { label: "退回", tone: "reject" },
+  escalate: { label: "升级", tone: "escalate" }
+};
+
+/**
+ * 内置人工介入方式。用户可在「人工介入方式库」中修改内置项或新增自定义方式，
+ * 修改结果保存在 appState.interventionModes（内置项 builtin=true，不可删除）。
+ */
+var DEFAULT_INTERVENTION_MODES = [
+  {
+    id: "approve",
+    name: "审批放行",
+    builtin: true,
+    summary: "节点产出后由具名负责人决定放行、退回或终止，是最常用的人工门禁。",
+    actor: "项目负责人",
+    actions: ["通过并放行", "退回上一节点", "驳回并终止"],
+    form: ["审批意见"],
+    channel: "工作台待办 + 邮件提醒",
+    slaHours: 4,
+    timeoutPolicy: "block",
+    blocking: true,
+    evidence: "审批人、时间、意见与产出版本号写入审计日志"
+  },
+  {
+    id: "review",
+    name: "复核修改",
+    builtin: true,
+    summary: "律师逐条复核机器产出，可直接修改后放行，修改痕迹与理由必须留存。",
+    actor: "复核律师",
+    actions: ["确认无需修改", "已修改并放行", "退回重做"],
+    form: ["修改说明", "修改后产出位置"],
+    channel: "工作台待办",
+    slaHours: 8,
+    timeoutPolicy: "block",
+    blocking: true,
+    evidence: "修改前后差异、复核人与复核清单勾选项"
+  },
+  {
+    id: "supplement",
+    name: "材料补充",
+    builtin: true,
+    summary: "链路发现材料缺口时暂停，由人工补齐材料或确认无法取得后降级处理。",
+    actor: "承办律师 + 客户对接人",
+    actions: ["材料已补齐", "材料无法取得，降级处理", "退回上一节点"],
+    form: ["补充材料清单", "缺口说明"],
+    channel: "工作台待办 + 客户沟通群",
+    slaHours: 24,
+    timeoutPolicy: "escalate",
+    blocking: true,
+    evidence: "补充材料清单、来源与接收时间"
+  },
+  {
+    id: "decide",
+    name: "方案决策",
+    builtin: true,
+    summary: "机器给出多个可选方案，由负责人在授权边界内作出商业与法律判断。",
+    actor: "项目负责人 + 客户对接人",
+    actions: ["采纳推荐方案", "采纳备选方案", "退回并要求补充比较"],
+    form: ["决策理由", "客户授权依据"],
+    channel: "工作台待办 + 决策会议",
+    slaHours: 12,
+    timeoutPolicy: "block",
+    blocking: true,
+    evidence: "候选方案、选择结果、授权依据与决策人"
+  },
+  {
+    id: "sign",
+    name: "签发确认",
+    builtin: true,
+    summary: "交付物对外发出前的最后一道人工门禁，由授权签字人承担签发责任。",
+    actor: "授权签字合伙人",
+    actions: ["签发", "退回修改"],
+    form: ["签发人", "签发意见"],
+    channel: "工作台待办 + 短信提醒",
+    slaHours: 6,
+    timeoutPolicy: "block",
+    blocking: true,
+    evidence: "签发人、签发时间、成果哈希与版本号"
+  },
+  {
+    id: "escalate",
+    name: "升级会诊",
+    builtin: true,
+    summary: "出现专业分歧或超出授权边界时，由召集人决定是否升级为专家会诊。",
+    actor: "会诊召集人",
+    actions: ["升级转入专家会诊", "维持原结论并放行"],
+    form: ["升级理由", "涉及专业线"],
+    channel: "工作台待办 + 会诊召集",
+    slaHours: 2,
+    timeoutPolicy: "escalate",
+    blocking: true,
+    evidence: "分歧点、升级理由、召集范围与决策结果"
+  }
+];
+
 var DEFAULT_ORCHESTRATION_RULE = {
   name: "法律任务混合编排规则",
   version: "v0.1",
@@ -550,14 +659,20 @@ var DEFAULT_ORCHESTRATION_RULE = {
   attachmentPenalty: 5,
   consultRisk: 60,
   consultTopics: 4,
+  humanGateRisk: 70,
+  humanGateSla: 4,
+  humanGateBeforeDelivery: true,
+  defaultInterventionMode: "approve",
+  humanGateTimeout: "block",
   preserveEdits: true,
   notes: "MVP 基线规则。后续应结合真实项目结果、律师复核意见和误判记录持续校准。"
 };
 
 /** 图数据结构版本号：结构不兼容升级时 +1，旧缓存图将被丢弃重建。
  *  v10：节点 depthSteps 改由精编目录（equity-catalog.js）生成。
- *  v11：劳动 / 数据场景接入精编目录（scenario-catalogs.js），议题绑定模组。 */
-var GRAPH_SCHEMA_VERSION = 11;
+ *  v11：劳动 / 数据场景接入精编目录（scenario-catalogs.js），议题绑定模组。
+ *  v12：新增 human 节点类型与节点级 intervention 人工介入配置。 */
+var GRAPH_SCHEMA_VERSION = 12;
 var DEFAULT_SETTINGS = {
   provider: "openai-compatible",
   model: "gpt-5.2",

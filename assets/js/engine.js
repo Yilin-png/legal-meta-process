@@ -33,7 +33,9 @@ function normalizeOrchestrationRule(input) {
       "lowRiskBonus",
       "attachmentPenalty",
       "consultRisk",
-      "consultTopics"
+      "consultTopics",
+      "humanGateRisk",
+      "humanGateSla"
     ];
   numeric.forEach(function (key) {
     var value = Number(rule[key]);
@@ -43,6 +45,13 @@ function normalizeOrchestrationRule(input) {
   rule.version = String(rule.version || DEFAULT_ORCHESTRATION_RULE.version);
   rule.notes = String(rule.notes || "");
   rule.preserveEdits = rule.preserveEdits !== false;
+  rule.humanGateBeforeDelivery = rule.humanGateBeforeDelivery !== false;
+  rule.defaultInterventionMode = String(
+    rule.defaultInterventionMode || DEFAULT_ORCHESTRATION_RULE.defaultInterventionMode
+  );
+  rule.humanGateTimeout = INTERVENTION_TIMEOUTS[rule.humanGateTimeout]
+    ? rule.humanGateTimeout
+    : DEFAULT_ORCHESTRATION_RULE.humanGateTimeout;
   return rule;
 }
 function getOrchestrationRule() {
@@ -184,6 +193,7 @@ function defaultAgent(node, analysis) {
     settings =
       typeof appState !== "undefined" && appState.settings ? appState.settings : DEFAULT_SETTINGS;
   var approval =
+    node.cat === "human" ||
     (analysis && analysis.riskScore >= rule.highRiskThreshold) ||
     node.cat === "expert" ||
     node.cat === "consult"
@@ -198,31 +208,39 @@ function defaultAgent(node, analysis) {
         ? "deterministic-runtime"
         : node.cat === "auto"
           ? "rule-engine"
-          : automated
-            ? settings.model || "gpt-5.2"
-            : "human-expert",
+          : node.cat === "human"
+            ? "human-in-the-loop"
+            : automated
+              ? settings.model || "gpt-5.2"
+              : "human-expert",
     systemPrompt =
       node.cat === "script"
         ? "按已核验的固定命令执行；锁定工具版本、输入输出路径与校验和；脚本失败时停止并升级，不进行开放式法律判断。"
         : node.cat === "auto"
           ? "仅依据已发布规则、阈值和状态机执行；输出必须列出命中的规则编号、输入值和计算过程；不得进行规则之外的推断。"
-          : "你是法律元流程中的「" +
-            node.label +
-            "」Agent。严格依据输入材料、已授权知识库与节点目标工作；区分事实、规则和判断；对不确定内容明确标注并触发人工复核。",
+          : node.cat === "human"
+            ? "本节点为人工介入门禁：机器只负责归集待决事项、呈现上游产出与风险提示，不得代替人作出决定；必须等待具名责任人按既定介入方式选择动作并留痕后，链路才可继续。"
+            : "你是法律元流程中的「" +
+              node.label +
+              "」Agent。严格依据输入材料、已授权知识库与节点目标工作；区分事实、规则和判断；对不确定内容明确标注并触发人工复核。",
     instructions =
       node.cat === "script"
         ? "1. 校验文件类型与哈希\n2. 按脚本版本执行\n3. 核验退出码与产物\n4. 记录日志并移交下一节点"
         : node.cat === "auto"
           ? "1. 校验结构化输入\n2. 执行显式规则与状态转换\n3. 输出命中依据和计算轨迹\n4. 例外情况停止并升级"
-          : "1. 校验输入完整性\n2. 按节点规则执行分析\n3. 输出结构化结果与依据\n4. 超过风险阈值时停止并升级",
+          : node.cat === "human"
+            ? "1. 归集上游产出、风险提示与待决事项\n2. 按介入方式通知责任人并启动时限计时\n3. 等待责任人选择动作并填写留痕字段\n4. 放行、退回或升级，并将处理记录写入审计日志"
+            : "1. 校验输入完整性\n2. 按节点规则执行分析\n3. 输出结构化结果与依据\n4. 超过风险阈值时停止并升级",
     tools =
       node.cat === "script"
         ? node.res.slice()
         : node.cat === "auto"
           ? ["规则评估器", "状态机", "审计记录器"]
-          : automated
-            ? ["文档解析器", "律所知识检索", "结构化输出器"]
-            : ["批注工作台", "类案检索"];
+          : node.cat === "human"
+            ? ["人工待办工作台", "通知与时限计时器", "审计留痕记录器"]
+            : automated
+              ? ["文档解析器", "律所知识检索", "结构化输出器"]
+              : ["批注工作台", "类案检索"];
   return {
     role: node.exec,
     purpose: node.output,
@@ -237,12 +255,22 @@ function defaultAgent(node, analysis) {
         ? ["固定脚本执行器"]
         : node.cat === "auto"
           ? ["规则执行器"]
-          : node.res.slice(),
-    knowledge: node.cat === "script" || node.cat === "auto" ? [] : node.res.slice(),
+          : node.cat === "human"
+            ? ["人工介入门禁"]
+            : node.res.slice(),
+    knowledge:
+      node.cat === "script" || node.cat === "auto" || node.cat === "human" ? [] : node.res.slice(),
     inputSchema: "{ materials: File[], taskContext: object, upstreamOutputs: object[] }",
     outputSchema:
       "{ findings: object[], risks: object[], citations: string[], nextActions: string[] }",
-    timeout: node.cat === "expert" ? 1440 : node.cat === "script" ? 10 : 30,
+    timeout:
+      node.cat === "expert"
+        ? 1440
+        : node.cat === "human"
+          ? Math.round((rule.humanGateSla || 4) * 60)
+          : node.cat === "script"
+            ? 10
+            : 30,
     retries: automated ? 2 : 0,
     approvalPolicy: approval,
     stopConditions: "输入缺失；来源冲突；达到风险升级阈值",
@@ -1157,6 +1185,59 @@ function assembleWorkflow(analysis, description, attachments) {
     specialistNodes.forEach(function (n) {
       connect(n, qa);
     });
+  /** 按编排规则装配人工介入门禁节点：机器只做归集，决定权留给具名责任人。 */
+  function addInterventionGate(label, x, y, modeId, overrides, meta) {
+    var config = normalizeInterventionConfig(defaultInterventionConfig(modeId, overrides)),
+      mode = findInterventionMode(config.modeId),
+      gateMeta = Object.assign(
+        {
+          origin: "human",
+          originRef: config.modeName,
+          generationReason: "编排规则要求在此设置人工介入门禁：" + (mode.summary || config.modeName)
+        },
+        meta || {}
+      ),
+      gate = add(
+        label,
+        "human",
+        x,
+        y,
+        config.actor,
+        "上游节点产出 · 风险提示 · 待决事项",
+        config.modeName + "结论 · 处理意见 · 责任人与时间留痕",
+        ["人工介入方式「" + config.modeName + "」", config.channel],
+        "人工门禁",
+        gateMeta
+      );
+    gate.intervention = config;
+    return gate;
+  }
+  var riskGate = null,
+    signGate = null,
+    deliveryY = 170,
+    packageY = 315;
+  if (analysis.riskScore >= rule.humanGateRisk)
+    riskGate = addInterventionGate(
+      "高风险人工介入门禁",
+      868,
+      consult ? 478 : 358,
+      rule.defaultInterventionMode,
+      {
+        trigger: "risk",
+        riskThreshold: rule.humanGateRisk,
+        note:
+          "风险评分 " +
+          analysis.riskScore +
+          " 达到人工介入阈值 " +
+          rule.humanGateRisk +
+          "，链路暂停等待人工决定"
+      },
+      { stableKey: "stage:human-risk-gate" }
+    );
+  if (rule.humanGateBeforeDelivery) {
+    deliveryY = 140;
+    packageY = 430;
+  }
   var draftMeta = lib("交付报告模板");
   draftMeta.stableKey = "stage:markdown-draft";
   var deliver = add(
@@ -1165,7 +1246,7 @@ function assembleWorkflow(analysis, description, attachments) {
       : "项目成果生成 Markdown",
     "ai",
     1144,
-    170,
+    deliveryY,
     "成果生成 Agent + 项目负责人",
     "复核通过的专业意见",
     "final.md · 风险矩阵 · 行动清单",
@@ -1173,7 +1254,12 @@ function assembleWorkflow(analysis, description, attachments) {
     "",
     draftMeta
   );
-  connect(qa, deliver);
+  if (riskGate) {
+    riskGate.trigger =
+      "触发原因：风险评分 " + analysis.riskScore + " ≥ 人工介入阈值 " + rule.humanGateRisk;
+    connect(qa, riskGate, "b", "t");
+    connect(riskGate, deliver);
+  } else connect(qa, deliver);
   var renderer =
       typeof appState !== "undefined" &&
       appState.settings &&
@@ -1189,11 +1275,23 @@ function assembleWorkflow(analysis, description, attachments) {
       "最终 Markdown 经人工签发后，由 Pandoc 套用律所模板生成 Word / PDF 成果"
     );
   packageMeta.stableKey = "stage:document-package";
+  if (rule.humanGateBeforeDelivery) {
+    signGate = addInterventionGate(
+      "交付前签发门禁",
+      1144,
+      285,
+      "sign",
+      { trigger: "always", note: "对外交付物必须经授权签字人签发后才允许转换归档" },
+      { stableKey: "stage:human-sign-off" }
+    );
+    signGate.trigger = "触发原因：编排规则要求交付前必须完成人工签发";
+    connect(deliver, signGate, "b", "t");
+  }
   var packageNode = add(
     "Pandoc 成果转换与归档",
     "script",
     1144,
-    315,
+    packageY,
     "固定脚本运行器 · Pandoc",
     "已签发 final.md · reference.docx",
     "可交付 Word / PDF · 转换日志 · 成果哈希",
@@ -1201,7 +1299,8 @@ function assembleWorkflow(analysis, description, attachments) {
     "交付",
     packageMeta
   );
-  connect(deliver, packageNode, "b", "t");
+  if (signGate) connect(signGate, packageNode, "b", "t");
+  else connect(deliver, packageNode, "b", "t");
   nodes.forEach(function (n, index) {
     n.status = index < 2 ? "done" : index === 2 ? "active" : "todo";
   });

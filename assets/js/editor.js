@@ -94,6 +94,7 @@ function saveNodeOverride(node) {
     originRef: node.originRef || "",
     generationReason: node.generationReason || "",
     params: Object.assign({}, ensureNodeParams(node)),
+    intervention: node.intervention ? cloneValue(node.intervention) : null,
     agent: JSON.parse(JSON.stringify(node.agent || defaultAgent(node, appState.analysis || {}))),
     x: node.x,
     y: node.y
@@ -132,7 +133,75 @@ function openNodeEditor(node) {
   document.getElementById("editAgentRetries").value = agent.retries || 0;
   document.getElementById("editAgentApproval").value = agent.approvalPolicy || "风险阈值触发";
   document.getElementById("editAgentStopConditions").value = agent.stopConditions || "";
+  fillNodeInterventionForm(node);
   document.getElementById("nodeEditorModal").hidden = false;
+}
+/** 人工介入配置区：human 节点强制启用，其余节点可自由挂载 / 摘除门禁。 */
+function fillNodeInterventionForm(node) {
+  var config =
+    ensureNodeIntervention(node) || normalizeInterventionConfig(defaultInterventionConfig());
+  syncInterventionModeSelects();
+  document.getElementById("editInterventionEnabled").checked = !!(
+    node.intervention && node.intervention.enabled
+  );
+  document.getElementById("editInterventionMode").value = config.modeId;
+  document.getElementById("editInterventionActor").value = config.actor;
+  document.getElementById("editInterventionTrigger").value = config.trigger;
+  document.getElementById("editInterventionRisk").value = config.riskThreshold;
+  document.getElementById("editInterventionSla").value = config.slaHours;
+  document.getElementById("editInterventionTimeout").value = config.timeoutPolicy;
+  document.getElementById("editInterventionBlocking").checked = config.blocking;
+  document.getElementById("editInterventionActions").value = config.actions.join("\n");
+  document.getElementById("editInterventionForm").value = config.form.join("\n");
+  document.getElementById("editInterventionChannel").value = config.channel;
+  document.getElementById("editInterventionNote").value = config.note || "";
+  syncNodeInterventionState();
+}
+/** human 节点不允许关闭门禁；关闭状态下把配置字段整体置灰。 */
+function syncNodeInterventionState() {
+  var node = byId[editingNodeId],
+    forced = node && document.getElementById("editNodeCategory").value === "human",
+    toggle = document.getElementById("editInterventionEnabled"),
+    section = document.getElementById("editInterventionSection");
+  if (forced) toggle.checked = true;
+  toggle.disabled = forced;
+  section.classList.toggle("disabled", !toggle.checked);
+  section
+    .querySelectorAll("input:not(#editInterventionEnabled), select, textarea")
+    .forEach(function (field) {
+      field.disabled = !toggle.checked;
+    });
+  document.getElementById("editInterventionForcedHint").hidden = !forced;
+}
+/** 切换介入方式时，用方式库中的模板重填动作、表单与责任人。 */
+function applyInterventionModeTemplate() {
+  var mode = findInterventionMode(document.getElementById("editInterventionMode").value);
+  document.getElementById("editInterventionActor").value = mode.actor;
+  document.getElementById("editInterventionActions").value = mode.actions.join("\n");
+  document.getElementById("editInterventionForm").value = mode.form.join("\n");
+  document.getElementById("editInterventionChannel").value = mode.channel;
+  document.getElementById("editInterventionSla").value = mode.slaHours;
+  document.getElementById("editInterventionTimeout").value = mode.timeoutPolicy;
+  document.getElementById("editInterventionBlocking").checked = mode.blocking !== false;
+}
+function readNodeInterventionForm() {
+  if (!document.getElementById("editInterventionEnabled").checked) return null;
+  var modeId = document.getElementById("editInterventionMode").value;
+  return normalizeInterventionConfig({
+    enabled: true,
+    modeId: modeId,
+    modeName: findInterventionMode(modeId).name,
+    actor: document.getElementById("editInterventionActor").value.trim(),
+    trigger: document.getElementById("editInterventionTrigger").value,
+    riskThreshold: Number(document.getElementById("editInterventionRisk").value),
+    slaHours: Number(document.getElementById("editInterventionSla").value),
+    timeoutPolicy: document.getElementById("editInterventionTimeout").value,
+    blocking: document.getElementById("editInterventionBlocking").checked,
+    actions: document.getElementById("editInterventionActions").value,
+    form: document.getElementById("editInterventionForm").value,
+    channel: document.getElementById("editInterventionChannel").value.trim(),
+    note: document.getElementById("editInterventionNote").value.trim()
+  });
 }
 function closeNodeEditor() {
   document.getElementById("nodeEditorModal").hidden = true;
@@ -152,11 +221,21 @@ function saveNodeEditor() {
   node.status = document.getElementById("editNodeStatus").value;
   node.origin = document.getElementById("editNodeOrigin").value;
   var originReason = document.getElementById("editNodeOriginReason").value.trim();
-  node.originRef = node.origin === "library" ? originReason || "流程模组库" : "AI-COMPOSED";
+  node.intervention = readNodeInterventionForm();
+  if (node.cat === "human" && !node.intervention)
+    node.intervention = normalizeInterventionConfig(defaultInterventionConfig());
+  node.originRef =
+    node.origin === "library"
+      ? originReason || "流程模组库"
+      : node.origin === "human"
+        ? originReason || (node.intervention ? node.intervention.modeName : "人工介入")
+        : "AI-COMPOSED";
   node.generationReason =
     node.origin === "ai-generated"
       ? originReason || "AI 依据任务画像动态生成"
-      : "复用流程模组库「" + (originReason || "未命名模组") + "」";
+      : node.origin === "human"
+        ? "人工介入门禁 · " + node.originRef
+        : "复用流程模组库「" + (originReason || "未命名模组") + "」";
   node.exec = document.getElementById("editNodeExecutor").value.trim();
   node.input = document.getElementById("editNodeInput").value.trim();
   node.output = document.getElementById("editNodeOutput").value.trim();
@@ -206,7 +285,12 @@ function saveNodeEditor() {
     "EDITOR",
     node.id,
     "流程 Agent 全量配置已更新",
-    node.code + " · " + node.label + " · " + node.agent.model
+    node.code +
+      " · " +
+      node.label +
+      " · " +
+      node.agent.model +
+      (node.intervention ? " · 人工介入：" + interventionSummaryText(node) : " · 无人工门禁")
   );
   closeNodeEditor();
   showToast(node.code + " Agent 已保存");
@@ -314,6 +398,16 @@ function initFlowEditor() {
   document.getElementById("closeNodeEditor").addEventListener("click", closeNodeEditor);
   document.getElementById("cancelNodeEditor").addEventListener("click", closeNodeEditor);
   document.getElementById("saveNodeEditor").addEventListener("click", saveNodeEditor);
+  document
+    .getElementById("editInterventionEnabled")
+    .addEventListener("change", syncNodeInterventionState);
+  document.getElementById("editNodeCategory").addEventListener("change", syncNodeInterventionState);
+  document
+    .getElementById("editInterventionMode")
+    .addEventListener("change", applyInterventionModeTemplate);
+  document
+    .getElementById("editInterventionLibraryBtn")
+    .addEventListener("click", openInterventionLibrary);
   document.getElementById("nodeEditorModal").addEventListener("click", function (e) {
     if (e.target === this) closeNodeEditor();
   });
@@ -337,14 +431,20 @@ var ruleFieldMap = {
   attachmentPenalty: "ruleAttachmentPenalty",
   consultRisk: "ruleConsultRisk",
   consultTopics: "ruleConsultTopics",
+  humanGateRisk: "ruleHumanGateRisk",
+  humanGateSla: "ruleHumanGateSla",
+  defaultInterventionMode: "ruleDefaultInterventionMode",
+  humanGateTimeout: "ruleHumanGateTimeout",
   notes: "ruleNotes"
 };
 function fillRuleForm(rule) {
   rule = normalizeOrchestrationRule(rule);
+  syncInterventionModeSelects();
   Object.keys(ruleFieldMap).forEach(function (key) {
     document.getElementById(ruleFieldMap[key]).value = rule[key];
   });
   document.getElementById("rulePreserveEdits").checked = rule.preserveEdits;
+  document.getElementById("ruleHumanGateBeforeDelivery").checked = rule.humanGateBeforeDelivery;
 }
 function openRuleEditor() {
   fillRuleForm(getOrchestrationRule());
@@ -363,6 +463,7 @@ function readRuleForm() {
     draft[key] = el.type === "number" ? Number(el.value) : el.value.trim();
   });
   draft.preserveEdits = document.getElementById("rulePreserveEdits").checked;
+  draft.humanGateBeforeDelivery = document.getElementById("ruleHumanGateBeforeDelivery").checked;
   return normalizeOrchestrationRule(draft);
 }
 function validateRule(rule) {
@@ -371,6 +472,7 @@ function validateRule(rule) {
     return "4 条专业线阈值必须高于 3 条专业线阈值。";
   if (rule.scriptMax >= rule.explorationMin) return "自主探索起点必须高于脚本主导上限。";
   if (rule.consultTopics < 2 || rule.consultTopics > 4) return "会诊专业议题数应在 2–4 之间。";
+  if (rule.humanGateSla <= 0) return "人工介入时限必须大于 0 小时。";
   var bounded = [
     "complexityBase",
     "riskBase",
@@ -379,7 +481,8 @@ function validateRule(rule) {
     "autonomyBase",
     "scriptMax",
     "explorationMin",
-    "consultRisk"
+    "consultRisk",
+    "humanGateRisk"
   ];
   if (
     bounded.some(function (key) {
@@ -410,7 +513,12 @@ function saveRuleEditor() {
       " · 探索≥" +
       rule.explorationMin +
       " · 会诊风险≥" +
-      rule.consultRisk
+      rule.consultRisk +
+      " · 人工介入风险≥" +
+      rule.humanGateRisk +
+      " · 默认方式 " +
+      findInterventionMode(rule.defaultInterventionMode).name +
+      (rule.humanGateBeforeDelivery ? " · 交付前强制签发" : " · 交付前不强制签发")
   );
   runOrchestration(document.getElementById("taskInput").value, false);
 }
@@ -424,6 +532,9 @@ function initRuleEditor() {
     showToast("已载入默认规则，点击“保存并应用规则”后生效。");
   });
   document.getElementById("saveRuleEditor").addEventListener("click", saveRuleEditor);
+  document
+    .getElementById("ruleInterventionLibraryBtn")
+    .addEventListener("click", openInterventionLibrary);
   modal.addEventListener("click", function (e) {
     if (e.target === modal) closeRuleEditor();
   });

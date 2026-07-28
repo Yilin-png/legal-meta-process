@@ -344,7 +344,9 @@ function exportWorkflow() {
     ""
   ];
   NODES.forEach(function (n) {
-    var p = ensureNodeParams(n);
+    var p = ensureNodeParams(n),
+      gate = typeof ensureNodeIntervention === "function" ? ensureNodeIntervention(n) : null,
+      records = gate ? interventionRecords(n) : [];
     lines.push(
       "### " + n.code + " " + n.label,
       "",
@@ -366,6 +368,30 @@ function exportWorkflow() {
         (p.reviewRequired ? "必须人工复核" : "无需强制复核"),
       ""
     );
+    if (gate && gate.enabled) {
+      lines.push(
+        "- 人工介入：" + interventionSummaryText(n),
+        "- 可选动作：" + gate.actions.join(" / "),
+        "- 留痕字段：" + (gate.form.length ? gate.form.join("；") : "（无）")
+      );
+      if (records.length)
+        lines.push(
+          "- 处理记录：" +
+            records
+              .map(function (item) {
+                return (
+                  new Date(item.at).toLocaleString("zh-CN", { hour12: false }) +
+                  " " +
+                  item.actor +
+                  " " +
+                  item.action +
+                  (item.opinion ? "（" + item.opinion + "）" : "")
+                );
+              })
+              .join("；")
+        );
+      lines.push("");
+    }
   });
   lines.push(
     "## 已选资源",
@@ -616,7 +642,8 @@ slider.addEventListener("change", function () {
 });
 
 /* ---- 链路模拟运行（MVP 演示能力）---- */
-var simulationTimer = null;
+var simulationTimer = null,
+  simulationWaiting = false;
 
 /** 按连线关系生成拓扑执行序（含 N-05.x 子流程节点；成环时按现有顺序兜底）。 */
 function topologicalNodeOrder() {
@@ -653,16 +680,17 @@ function stopSimulation(message) {
     clearTimeout(simulationTimer);
     simulationTimer = null;
   }
+  simulationWaiting = false;
   var button = document.getElementById("simulateRunBtn");
   if (button) {
     button.textContent = "▶ 模拟运行";
-    button.classList.remove("running");
+    button.classList.remove("running", "waiting");
   }
   if (message) showToast(message);
 }
 
 function simulateWorkflowRun() {
-  if (simulationTimer) {
+  if (simulationTimer || simulationWaiting) {
     stopSimulation("模拟运行已停止，可随时继续。");
     saveState();
     logEvent("warn", "RUNTIME", null, "链路模拟运行被手动停止", "");
@@ -718,6 +746,59 @@ function simulateWorkflowRun() {
     updateProgress();
     if (current === node.id) renderDetail(node);
     logEvent("info", "RUNTIME", node.id, node.code + " 开始执行", node.exec);
+    // 生效的人工介入门禁：链路在此暂停，等待责任人在处理台作出动作
+    if (typeof interventionActive === "function" && interventionActive(node)) {
+      var config = ensureNodeIntervention(node);
+      if (config.timeoutPolicy === "auto-pass" || !config.blocking) {
+        simulationTimer = setTimeout(function () {
+          autoResolveIntervention(
+            node,
+            config.blocking
+              ? "介入方式配置为超时自动放行，模拟运行未阻断链路"
+              : "介入方式配置为并行不阻断，链路继续推进并留痕待办"
+          );
+          index++;
+          simulationTimer = setTimeout(step, 200);
+        }, 520);
+        return;
+      }
+      simulationWaiting = true;
+      simulationTimer = null;
+      var waitButton = document.getElementById("simulateRunBtn");
+      if (waitButton) {
+        waitButton.textContent = "⏸ 等待人工介入";
+        waitButton.classList.add("waiting");
+      }
+      logEvent(
+        "warn",
+        "INTERVENTION",
+        node.id,
+        node.code + " 链路暂停，等待人工介入",
+        interventionSummaryText(node)
+      );
+      showToast("链路已暂停：" + node.label + " 需要人工介入。");
+      openInterventionAction(node, function (result) {
+        if (!simulationWaiting) return;
+        simulationWaiting = false;
+        if (waitButton) {
+          waitButton.textContent = "■ 停止模拟";
+          waitButton.classList.remove("waiting");
+        }
+        if (!result || result.effect !== "pass") {
+          stopSimulation(
+            result && result.effect === "hold"
+              ? "人工介入尚未处理，模拟运行已挂起。"
+              : "人工介入未放行，模拟运行已停止。"
+          );
+          syncGraphSnapshot();
+          saveState();
+          return;
+        }
+        index++;
+        simulationTimer = setTimeout(step, 200);
+      });
+      return;
+    }
     var humanNode = node.cat === "expert" || node.cat === "consult";
     simulationTimer = setTimeout(
       function () {

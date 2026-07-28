@@ -447,18 +447,70 @@ function openPhase3Depth(n) {
     model.nodes.length + " nodes · " + topologyLabel
   );
 }
+function originKindOf(n) {
+  return n.origin === "script"
+    ? "script"
+    : n.origin === "human"
+      ? "human"
+      : n.origin === "ai-generated"
+        ? "generated"
+        : "library";
+}
+function originKindLabel(kind) {
+  return kind === "script"
+    ? "脚本"
+    : kind === "human"
+      ? "人工"
+      : kind === "generated"
+        ? "AI生成"
+        : "模组";
+}
 function originMarkup(n) {
-  var kind =
-      n.origin === "script" ? "script" : n.origin === "ai-generated" ? "generated" : "library",
-    label = kind === "script" ? "脚本" : kind === "generated" ? "AI生成" : "模组";
+  var kind = originKindOf(n);
   return (
     '<span class="origin-mark ' +
     kind +
     '" title="' +
     escapeHtml(n.generationReason || n.originRef || "") +
     '">' +
-    label +
+    originKindLabel(kind) +
     "</span>"
+  );
+}
+/** 挂了人工门禁的非 human 节点，在卡片上显示介入标记。 */
+function interventionMarkup(n) {
+  if (n.cat === "human") return "";
+  var config = typeof ensureNodeIntervention === "function" ? ensureNodeIntervention(n) : null;
+  if (!config || !config.enabled) return "";
+  return (
+    '<span class="gate-mark' +
+    (interventionActive(n) ? " on" : "") +
+    '" title="' +
+    escapeHtml(interventionSummaryText(n)) +
+    '">人工门禁</span>'
+  );
+}
+/** 节点卡片内容：初次渲染、刷新与重建三处共用，避免结构漂移。 */
+function nodeInnerMarkup(n) {
+  var specHtml = n.spec
+    ? '<span class="spec" style="color:var(--expert)">' + escapeHtml(n.spec) + "</span>"
+    : "";
+  return (
+    '<div class="n-top"><span class="code">' +
+    escapeHtml(n.code) +
+    "</span>" +
+    specHtml +
+    originMarkup(n) +
+    nodeDeleteMarkup(n) +
+    '</div><div class="n-title">' +
+    escapeHtml(n.label) +
+    '</div><div class="n-exec"><span class="stat-dot ' +
+    n.status +
+    '"></span>' +
+    escapeHtml(shortExec(n.exec)) +
+    interventionMarkup(n) +
+    expandIndicatorMarkup(n) +
+    "</div>"
   );
 }
 function nodeDeleteMarkup(n) {
@@ -505,26 +557,7 @@ NODES.forEach(function (n) {
     "aria-label",
     n.code + " " + n.label + " · " + CAT[n.cat] + " · " + STAT[n.status].t
   );
-  var specHtml = n.spec
-    ? '<span class="spec" style="color:var(--expert)">' + escapeHtml(n.spec) + "</span>"
-    : "";
-  el.innerHTML =
-    '<div class="n-top"><span class="code">' +
-    n.code +
-    "</span>" +
-    specHtml +
-    originMarkup(n) +
-    nodeDeleteMarkup(n) +
-    "</div>" +
-    '<div class="n-title">' +
-    escapeHtml(n.label) +
-    "</div>" +
-    '<div class="n-exec"><span class="stat-dot ' +
-    n.status +
-    '"></span>' +
-    escapeHtml(shortExec(n.exec)) +
-    expandIndicatorMarkup(n) +
-    "</div>";
+  el.innerHTML = nodeInnerMarkup(n);
   bindNodeInteractions(el, n);
   canvas.appendChild(el);
   nodeEls[n.id] = el;
@@ -557,26 +590,7 @@ function refreshNode(n) {
     "aria-label",
     n.code + " " + n.label + " · " + CAT[n.cat] + " · " + STAT[n.status].t
   );
-  var specHtml = n.spec
-    ? '<span class="spec" style="color:var(--expert)">' + escapeHtml(n.spec) + "</span>"
-    : "";
-  el.innerHTML =
-    '<div class="n-top"><span class="code">' +
-    n.code +
-    "</span>" +
-    specHtml +
-    originMarkup(n) +
-    nodeDeleteMarkup(n) +
-    "</div>" +
-    '<div class="n-title">' +
-    escapeHtml(n.label) +
-    "</div>" +
-    '<div class="n-exec"><span class="stat-dot ' +
-    n.status +
-    '"></span>' +
-    escapeHtml(shortExec(n.exec)) +
-    expandIndicatorMarkup(n) +
-    "</div>";
+  el.innerHTML = nodeInnerMarkup(n);
 }
 function refreshAllNodes() {
   NODES.forEach(refreshNode);
@@ -616,24 +630,7 @@ function rebuildGraph(graph) {
       "aria-label",
       n.code + " " + n.label + " · " + CAT[n.cat] + " · " + STAT[n.status].t
     );
-    var specHtml = n.spec
-      ? '<span class="spec" style="color:var(--expert)">' + escapeHtml(n.spec) + "</span>"
-      : "";
-    el.innerHTML =
-      '<div class="n-top"><span class="code">' +
-      n.code +
-      "</span>" +
-      specHtml +
-      originMarkup(n) +
-      nodeDeleteMarkup(n) +
-      '</div><div class="n-title">' +
-      escapeHtml(n.label) +
-      '</div><div class="n-exec"><span class="stat-dot ' +
-      n.status +
-      '"></span>' +
-      escapeHtml(shortExec(n.exec)) +
-      expandIndicatorMarkup(n) +
-      "</div>";
+    el.innerHTML = nodeInnerMarkup(n);
     bindNodeInteractions(el, n);
     canvas.appendChild(el);
     nodeEls[n.id] = el;
