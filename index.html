@@ -1,0 +1,2408 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="法律元流程 · 工作台原型：由 AI 与专业律师协同驱动的法律流程编排 Demo"
+    />
+    <title>法律元流程 · 工作台 Demo</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect width='18' height='18' rx='4' fill='%2316324B'/%3E%3Crect x='2.5' y='2.5' width='5.5' height='5.5' rx='1.4' fill='%23fff' opacity='.95'/%3E%3Crect x='10' y='2.5' width='5.5' height='5.5' rx='1.4' fill='%23fff' opacity='.5'/%3E%3Crect x='6.2' y='10' width='5.5' height='5.5' rx='1.4' fill='%23fff' opacity='.75'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/css/main.css" />
+  </head>
+  <body>
+    <!-- ============ LEFT NAVIGATION ============ -->
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="#/about" id="brandIntroLink" title="查看法律元流程项目介绍">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="1.5" y="1.5" width="6" height="6" rx="1.4" fill="#fff" opacity=".95" />
+            <rect x="10.5" y="1.5" width="6" height="6" rx="1.4" fill="#fff" opacity=".5" />
+            <rect x="6" y="10.5" width="6" height="6" rx="1.4" fill="#fff" opacity=".75" />
+            <path
+              d="M7.5 4.5h1.6M13.5 7.5v0.4c0 1.2-.8 2-2 2H8.6"
+              stroke="#fff"
+              stroke-width="1.1"
+              stroke-linecap="round"
+            />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">法律元流程</div>
+          <div class="brand-sub">LEGAL META-PROCESS · v0.1</div>
+        </div>
+      </a>
+      <nav class="side-nav">
+        <a href="#/workspace" data-route-link="workspace" title="项目工作台">
+          <span class="nav-index">01</span
+          ><span class="nav-copy"
+            ><span class="nav-label">项目工作台</span><span class="nav-meta">WORKSPACE</span></span
+          >
+        </a>
+        <a href="#/projects" data-route-link="projects" title="项目流程">
+          <span class="nav-index">02</span
+          ><span class="nav-copy"
+            ><span class="nav-label">项目流程</span><span class="nav-meta">PROJECTS</span></span
+          >
+        </a>
+        <a href="#/modules" data-route-link="modules" title="流程模组库">
+          <span class="nav-index">03</span
+          ><span class="nav-copy"
+            ><span class="nav-label">流程模组库</span><span class="nav-meta">MODULES</span></span
+          >
+        </a>
+        <a href="#/knowledge" data-route-link="knowledge" title="知识库">
+          <span class="nav-index">04</span
+          ><span class="nav-copy"
+            ><span class="nav-label">知识库</span><span class="nav-meta">KNOWLEDGE</span></span
+          >
+        </a>
+        <a href="#/scripts" data-route-link="scripts" title="脚本库">
+          <span class="nav-index">05</span
+          ><span class="nav-copy"
+            ><span class="nav-label">脚本库</span><span class="nav-meta">SCRIPTS</span></span
+          >
+        </a>
+        <a href="#/experts" data-route-link="experts" title="专家网络">
+          <span class="nav-index">06</span
+          ><span class="nav-copy"
+            ><span class="nav-label">专家网络</span><span class="nav-meta">EXPERTS</span></span
+          >
+        </a>
+        <a href="#/logs" data-route-link="logs" title="运行日志">
+          <span class="nav-index">07</span
+          ><span class="nav-copy"
+            ><span class="nav-label">运行日志</span><span class="nav-meta">MONITOR</span></span
+          >
+        </a>
+      </nav>
+      <nav class="side-nav utilities" aria-label="系统与帮助">
+        <a href="#/settings" data-route-link="settings" title="系统设置">
+          <span class="nav-index">⚙</span
+          ><span class="nav-copy"
+            ><span class="nav-label">设置</span><span class="nav-meta">LLM · API</span></span
+          >
+        </a>
+        <a href="#/about" data-route-link="about" title="帮助与关于">
+          <span class="nav-index">?</span
+          ><span class="nav-copy"
+            ><span class="nav-label">帮助与关于</span><span class="nav-meta">SUPPORT</span></span
+          >
+        </a>
+      </nav>
+      <div class="sidebar-foot">LEGAL OPERATIONS SYSTEM<br />INTERNAL PROTOTYPE</div>
+    </aside>
+
+    <div class="app-shell">
+      <!-- ============ TOP BAR ============ -->
+      <header class="topbar">
+        <span class="eyebrow" id="routeKicker">PROJECT WORKSPACE</span>
+        <div class="topbar-right">
+          <div class="project-switcher" id="projectSwitcher">
+            <button
+              class="project-pill"
+              id="projectSwitcherBtn"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <span class="dot"></span><span id="projectName">股权投融资协议审阅 · MVP</span
+              ><span class="chev">▼</span>
+            </button>
+            <div class="project-menu" id="projectMenu" role="menu" hidden>
+              <button
+                class="project-option"
+                type="button"
+                data-project-key="equity"
+                role="menuitem"
+              >
+                <span class="po-dot"></span
+                ><span><b>股权投融资协议审阅</b><span>诉讼 × 非诉协同审阅</span></span>
+              </button>
+              <button class="project-option" type="button" data-project-key="labor" role="menuitem">
+                <span class="po-dot"></span
+                ><span><b>劳动争议应对方案</b><span>仲裁策略与证据研判</span></span>
+              </button>
+              <button class="project-option" type="button" data-project-key="data" role="menuitem">
+                <span class="po-dot"></span
+                ><span><b>数据合规专项核查</b><span>数据地图与整改路线</span></span>
+              </button>
+            </div>
+          </div>
+          <button class="top-action" id="newTaskBtn" type="button">＋ 新建法律任务</button>
+          <div class="avatar" title="项目负责人">周</div>
+        </div>
+      </header>
+
+      <main id="appMain">
+        <section class="route-view" data-route-view="about" hidden>
+          <div class="page-wrap">
+            <div class="intro-hero">
+              <div>
+                <div class="eyebrow">LEGAL META-PROCESS · PROJECT BRIEF</div>
+                <h1>一台由 AI 与专业律师协同驱动的法律流程制造机。</h1>
+                <p>
+                  系统从法律任务的目标、复杂度和风险等级出发，在固定脚本与自主探索之间拼装处理链路；连接律所知识库、业务流程模组和专家会诊机制，为项目负责人提供可编辑、可追踪、可复用的组织与分工参考。
+                </p>
+                <div class="intro-actions">
+                  <a class="intro-btn" href="#/workspace">进入项目工作台</a
+                  ><a class="intro-btn ghost" href="#/modules">查看流程资产</a>
+                </div>
+              </div>
+              <div class="intro-visual" aria-label="项目能力链路">
+                <div class="intro-signal">
+                  <b>INPUT</b><span>自然语言目标、项目背景与附件材料</span>
+                </div>
+                <div class="intro-signal">
+                  <b>ASSEMBLE</b><span>风险画像、流程模组与专家能力匹配</span>
+                </div>
+                <div class="intro-signal">
+                  <b>EXECUTE</b><span>AI 处理、律师研判与跨专业会诊</span>
+                </div>
+                <div class="intro-signal">
+                  <b>LEARN</b><span>日志、成果和专业经验回流资产库</span>
+                </div>
+              </div>
+            </div>
+            <div class="intro-section">
+              <h2>从任务目标到专业交付</h2>
+              <div class="intro-grid">
+                <article class="intro-card">
+                  <div class="step">STEP 01</div>
+                  <h3>任务理解</h3>
+                  <p>解析自然语言目标、附件和交付要求，形成结构化任务树及风险画像。</p>
+                </article>
+                <article class="intro-card">
+                  <div class="step">STEP 02</div>
+                  <h3>流程装配</h3>
+                  <p>从标准 SOP、Prompt、Skill 与知识资产中匹配处理单元，生成候选链路。</p>
+                </article>
+                <article class="intro-card">
+                  <div class="step">STEP 03</div>
+                  <h3>人机协同</h3>
+                  <p>按专业领域和风险阈值分配 AI、主办律师、复核律师与会诊专家。</p>
+                </article>
+                <article class="intro-card">
+                  <div class="step">STEP 04</div>
+                  <h3>监控沉淀</h3>
+                  <p>追踪节点参数、执行状态和审计日志，将验证后的经验回流资产库。</p>
+                </article>
+              </div>
+            </div>
+            <div class="intro-section">
+              <h2>当前 MVP 能力</h2>
+              <div class="intro-proof">
+                <div class="proof-card">
+                  <div class="n">4</div>
+                  <div class="l">法律任务场景模板</div>
+                </div>
+                <div class="proof-card">
+                  <div class="n">12</div>
+                  <div class="l">可编辑流程节点</div>
+                </div>
+                <div class="proof-card">
+                  <div class="n">5</div>
+                  <div class="l">资产与协作能力模块</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="route-view" data-route-view="workspace">
+          <div class="engine-strip">
+            <span class="engine-live">元流程引擎已就绪</span><span class="sep"></span>
+            <span class="engine-summary" id="engineSummary"
+              >已完成任务解析、风险研判与资源匹配</span
+            >
+            <span class="engine-progress"
+              ><span id="progressText">2 / 12 已完成</span
+              ><span class="mini-progress"><i id="progressBar"></i></span
+            ></span>
+          </div>
+
+          <!-- ============ CURRENT MATTER CONTEXT ============ -->
+          <section class="project-context" aria-label="当前项目信息">
+            <div class="project-context-head">
+              <div>
+                <div class="eyebrow">CURRENT MATTER · PROJECT CONTEXT</div>
+                <div class="project-context-title">
+                  <h1 id="projectMatterName">星海科技 A 轮股权投融资</h1>
+                  <span class="matter-status">进行中</span>
+                </div>
+              </div>
+              <div class="project-strategy" id="projectStrategy">
+                当前编排采用流程模组、专业 Agent 并行研判与诉讼—非诉会诊整合。
+              </div>
+            </div>
+            <div class="project-facts">
+              <div class="project-fact">
+                <div class="k">MATTER ID</div>
+                <div class="v" id="projectMatterCode">LM-PE-2026-018</div>
+              </div>
+              <div class="project-fact">
+                <div class="k">客户 / 委托方</div>
+                <div class="v" id="projectClient">澄明资本一期基金</div>
+              </div>
+              <div class="project-fact">
+                <div class="k">交易相对方</div>
+                <div class="v" id="projectCounterparty">星海科技及创始股东</div>
+              </div>
+              <div class="project-fact">
+                <div class="k">项目阶段</div>
+                <div class="v" id="projectStage">协议审阅 · 条款谈判</div>
+              </div>
+              <div class="project-fact">
+                <div class="k">项目负责人</div>
+                <div class="v" id="projectLead">周衍 · 合伙人</div>
+              </div>
+              <div class="project-fact">
+                <div class="k">目标完成日</div>
+                <div class="v" id="projectDeadline">2026-07-24</div>
+              </div>
+            </div>
+            <div class="party-row">
+              <span class="label">RELATED PARTIES</span
+              ><span id="projectParties"
+                ><span class="party-chip">投资方：澄明资本</span
+                ><span class="party-chip">目标公司：星海科技</span
+                ><span class="party-chip">创始股东及管理层</span
+                ><span class="party-chip">财务顾问：远川资本</span
+                ><span class="party-chip">对方律师：海岱律师事务所</span></span
+              >
+            </div>
+          </section>
+
+          <!-- ============ WORKSPACE ============ -->
+          <div class="workspace">
+            <!-- LEFT · TASK SETUP -->
+            <section class="panel" aria-label="任务设定">
+              <div class="panel-head">
+                <h2>任务设定</h2>
+                <span class="eyebrow">INPUT</span>
+              </div>
+              <div class="panel-body">
+                <label class="sr-only" for="taskInput">法律任务目标</label>
+                <textarea class="task-input" id="taskInput" maxlength="500">
+为拟投资的目标公司(A 轮)组建诉讼与非诉专家团队,协作审阅本轮《股权投资协议》与《股东协议》,识别交易结构、估值调整、公司治理及争议救济等条款风险,汇总形成可交付的审阅意见与修改建议。</textarea>
+                <div class="input-help">
+                  <span>自然语言任务目标</span><span id="taskCharCount">0 / 500</span>
+                </div>
+                <div class="attachment-block">
+                  <div class="attachment-head">
+                    <b>任务附件 <span id="attachmentCount">0</span></b
+                    ><button class="attachment-add" id="attachmentAddBtn" type="button">
+                      ＋ 上传附件
+                    </button>
+                  </div>
+                  <input
+                    class="sr-only"
+                    id="taskAttachmentInput"
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.jpg,.jpeg,.png"
+                  />
+                  <div class="attachment-drop" id="taskAttachmentDrop" tabindex="0">
+                    拖入 PDF、Word、Excel、图片等项目材料
+                  </div>
+                  <div class="attachment-list" id="attachmentList"></div>
+                </div>
+
+                <div class="attr-list">
+                  <div class="attr">
+                    <span class="name">业务领域</span
+                    ><span class="val" id="domainVal">股权投融资 · 公司法</span>
+                  </div>
+                  <div class="attr">
+                    <span class="name">目标类型</span
+                    ><span class="val" id="goalTypeVal">协议审阅 · 风险识别</span>
+                  </div>
+                  <div class="attr">
+                    <span class="name">复杂度</span>
+                    <span class="val"
+                      ><span class="lvl high" id="complexityVal"
+                        ><span class="bars"><i></i><i></i><i></i></span
+                        ><span class="level-text">高</span></span
+                      ></span
+                    >
+                  </div>
+                  <div class="attr">
+                    <span class="name">风险等级</span>
+                    <span class="val"
+                      ><span class="lvl midhigh" id="riskVal"
+                        ><span class="bars"><i></i><i></i><i></i></span
+                        ><span class="level-text">中高</span></span
+                      ></span
+                    >
+                  </div>
+                  <div class="attr">
+                    <span class="name">预计工时</span><span class="val" id="hoursVal">32 h</span>
+                  </div>
+                </div>
+
+                <div class="auto-ctrl">
+                  <div class="row">
+                    <span class="t">编排自主度</span>
+                    <span class="v" id="autoVal">46 · 混合链路</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="46"
+                    class="slider"
+                    id="autoSlider"
+                    aria-label="编排自主度"
+                  />
+                  <div class="auto-ends"><span>固定脚本</span><span>自主探索</span></div>
+                </div>
+
+                <div class="rule-entry">
+                  <div class="rule-copy">
+                    <div class="rule-name" id="activeRuleName">法律任务混合编排规则</div>
+                  </div>
+                  <button class="tool-btn" id="openRuleEditorBtn" type="button">调整规则</button>
+                </div>
+
+                <div class="btn-row">
+                  <button class="btn primary" id="orchestrateBtn" type="button">
+                    AI 分析并编排
+                  </button>
+                  <button class="btn" id="exportBtn" type="button">导出流程</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- CENTER · CANVAS (signature) -->
+            <section class="panel canvas-panel" aria-label="流程装配图">
+              <div class="canvas-head">
+                <div class="title">
+                  <h2>流程装配图</h2>
+                  <span class="sub" id="workflowMeta">ASSEMBLED WORKFLOW · 12 NODES</span>
+                </div>
+                <div class="legend">
+                  <div
+                    class="item"
+                    tabindex="0"
+                    data-tip="显式规则、阈值和状态机；路径可解释，计算结果可重复。"
+                  >
+                    <span class="sw auto"></span>规则自动化
+                  </div>
+                  <div
+                    class="item"
+                    tabindex="0"
+                    data-tip="版本化命令或程序；相同输入和工具版本应产生相同输出。"
+                  >
+                    <span class="sw script"></span>固定脚本
+                  </div>
+                  <div
+                    class="item"
+                    tabindex="0"
+                    data-tip="概率模型执行理解、匹配或起草；必须保留依据并设置人工门禁。"
+                  >
+                    <span class="sw ai"></span>AI 辅助
+                  </div>
+                  <div
+                    class="item"
+                    tabindex="0"
+                    data-tip="具名律师或领域专家承担专业判断与复核责任。"
+                  >
+                    <span class="sw expert"></span>专家审阅
+                  </div>
+                  <div
+                    class="item"
+                    tabindex="0"
+                    data-tip="多专业共同处理分歧，记录共识、保留意见与升级决策。"
+                  >
+                    <span class="sw consult"></span>专家会诊
+                  </div>
+                </div>
+                <div class="canvas-tools">
+                  <button class="tool-btn run-btn" id="simulateRunBtn" type="button">
+                    ▶ 模拟运行
+                  </button>
+                  <button class="tool-btn" id="canvasZoomOut" type="button" aria-label="缩小画布">
+                    −
+                  </button>
+                  <span class="zoom-label" id="canvasZoomLabel">100%</span>
+                  <button class="tool-btn" id="canvasZoomIn" type="button" aria-label="放大画布">
+                    ＋
+                  </button>
+                  <button class="tool-btn" id="canvasFitBtn" type="button">适配全图</button>
+                  <button class="tool-btn" id="canvasFullscreenBtn" type="button">全屏查看</button>
+                  <button class="tool-btn" id="undoFlowBtn" type="button" disabled>撤销</button>
+                  <button class="tool-btn" id="editModeBtn" type="button">编辑布局</button>
+                  <button class="tool-btn" id="saveFlowVersionBtn" type="button">保存版本</button>
+                </div>
+              </div>
+              <button
+                class="fullscreen-exit-btn"
+                id="canvasFullscreenExitBtn"
+                type="button"
+                aria-label="退出流程装配图全屏"
+              >
+                × 退出全屏
+              </button>
+              <div class="canvas-scroll" id="canvasScroll">
+                <div class="canvas-layer" id="canvas">
+                  <!-- phase headers -->
+                  <div class="phase-head" style="left: 40px">
+                    <div class="pn">PHASE 01</div>
+                    <div class="pl">任务解析</div>
+                  </div>
+                  <div class="phase-head" style="left: 316px">
+                    <div class="pn">PHASE 02</div>
+                    <div class="pl">流程编排</div>
+                  </div>
+                  <div class="phase-head" style="left: 592px">
+                    <div class="pn">PHASE 03</div>
+                    <div class="pl">专业 Agent 并行研判</div>
+                  </div>
+                  <div class="phase-head" style="left: 868px">
+                    <div class="pn">PHASE 04</div>
+                    <div class="pl">会诊整合</div>
+                  </div>
+                  <div class="phase-head" style="left: 1144px">
+                    <div class="pn">PHASE 05</div>
+                    <div class="pl">交付</div>
+                  </div>
+                  <!-- phase separators -->
+                  <div class="phase-sep" style="left: 288px"></div>
+                  <div class="phase-sep" style="left: 564px"></div>
+                  <div class="phase-sep" style="left: 840px"></div>
+                  <div class="phase-sep" style="left: 1116px"></div>
+                  <div class="lanes-layer" id="lanesLayer" aria-hidden="true"></div>
+                  <svg
+                    class="edges"
+                    id="edges"
+                    viewBox="0 0 1360 620"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  ></svg>
+                  <div class="edit-hint">编辑模式：拖动节点调整布局，点击节点编辑内容</div>
+                  <!-- nodes injected by JS -->
+                </div>
+              </div>
+            </section>
+
+            <!-- RIGHT · DETAILS -->
+            <section class="panel detail-panel" aria-label="详情">
+              <div class="panel-head">
+                <h2 id="detailTitle">编排概览</h2>
+                <span class="eyebrow" id="detailKicker">ORCHESTRATION</span>
+              </div>
+              <div class="panel-body" id="detail"><!-- filled by JS --></div>
+            </section>
+          </div>
+
+          <!-- ============ RESOURCE LEDGER ============ -->
+          <div class="ledger">
+            <div class="ledger-head">
+              <h2>本次编排调用的资源</h2>
+              <span class="eyebrow">RESOURCE LEDGER</span>
+            </div>
+            <div class="ledger-grid">
+              <div class="lcard">
+                <div class="lc-head">
+                  <div class="lc-icon mod" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <rect x="1.5" y="1.5" width="5" height="5" rx="1" fill="currentColor" />
+                      <rect
+                        x="9.5"
+                        y="1.5"
+                        width="5"
+                        height="5"
+                        rx="1"
+                        fill="currentColor"
+                        opacity=".5"
+                      />
+                      <rect
+                        x="1.5"
+                        y="9.5"
+                        width="5"
+                        height="5"
+                        rx="1"
+                        fill="currentColor"
+                        opacity=".5"
+                      />
+                      <rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="lc-title">流程模组</div>
+                    <div class="lc-sub" id="ledgerModuleCount">6 MODULES MATCHED</div>
+                  </div>
+                </div>
+                <ul class="lc-list">
+                  <li>
+                    <span class="idx">M1</span>股权协议审阅 SOP<span class="meta">主链路</span>
+                  </li>
+                  <li><span class="idx">M2</span>投资条款清单核对<span class="meta">N-06</span></li>
+                  <li><span class="idx">M3</span>公司治理条款审阅<span class="meta">N-07</span></li>
+                  <li><span class="idx">M4</span>对赌条款效力评估<span class="meta">N-09</span></li>
+                  <li><span class="idx">M5</span>四眼复核清单<span class="meta">N-11</span></li>
+                  <li><span class="idx">M6</span>审阅报告范式<span class="meta">N-12</span></li>
+                </ul>
+              </div>
+
+              <div class="lcard">
+                <div class="lc-head">
+                  <div class="lc-icon script" aria-hidden="true">
+                    <span class="mono">&gt;_</span>
+                  </div>
+                  <div>
+                    <div class="lc-title">固定脚本</div>
+                    <div class="lc-sub" id="ledgerScriptCount">3 SCRIPTS CALLED</div>
+                  </div>
+                </div>
+                <ul class="lc-list">
+                  <li>
+                    <span class="idx">S1</span>MinerU PDF / 扫描件转 Markdown<span class="meta"
+                      >预处理</span
+                    >
+                  </li>
+                  <li>
+                    <span class="idx">S2</span>Docling Office / PDF 结构化转换<span class="meta"
+                      >预处理</span
+                    >
+                  </li>
+                  <li>
+                    <span class="idx">S3</span>Pandoc Markdown 转 Word<span class="meta">交付</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="lcard">
+                <div class="lc-head">
+                  <div class="lc-icon exp" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <circle cx="8" cy="5" r="2.6" fill="currentColor" />
+                      <path
+                        d="M2.5 13.5c0-2.6 2.5-4 5.5-4s5.5 1.4 5.5 4"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="lc-title">专家网络</div>
+                    <div class="lc-sub" id="ledgerExpertCount">4 REVIEWERS · 1 CONVENER</div>
+                  </div>
+                </div>
+                <ul class="lc-list">
+                  <li>
+                    王 明<span class="rolebadge">非诉·私募股权</span><span class="meta">N-06</span>
+                  </li>
+                  <li>
+                    李 岚<span class="rolebadge">非诉·公司治理</span><span class="meta">N-07</span>
+                  </li>
+                  <li>
+                    陈 涛<span class="rolebadge">诉讼·争议解决</span><span class="meta">N-08</span>
+                  </li>
+                  <li>
+                    赵 敏<span class="rolebadge">诉讼·投融资争议</span
+                    ><span class="meta">N-09</span>
+                  </li>
+                  <li>
+                    周 衡<span class="rolebadge f">会诊召集人</span><span class="meta">N-10</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="lcard">
+                <div class="lc-head">
+                  <div class="lc-icon kb" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path
+                        d="M3 2.5h6.5c.8 0 1.5.7 1.5 1.5v9l-2-1-2 1V4c0-.8.7-1.5 1.5-1.5"
+                        stroke="currentColor"
+                        stroke-width="1.3"
+                        fill="none"
+                      />
+                      <path
+                        d="M11 4h2v9.5l-2-1"
+                        stroke="currentColor"
+                        stroke-width="1.3"
+                        fill="none"
+                        opacity=".5"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="lc-title">知识库引用</div>
+                    <div class="lc-sub" id="ledgerKnowledgeCount">3 SOURCES</div>
+                  </div>
+                </div>
+                <ul class="lc-list">
+                  <li><span class="idx">K1</span>投融资风险图谱<span class="meta">N-02</span></li>
+                  <li>
+                    <span class="idx">K2</span>同类争议裁判观点<span class="meta">类案 214</span>
+                  </li>
+                  <li><span class="idx">K3</span>监管口径库<span class="meta">N-09</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <footer>
+            <div class="fmeta">
+              法律元流程 · 工作台原型 DEMO — 诉讼 × 非诉专家协作审阅股权投融资协议
+            </div>
+            <div class="fmeta">FOR DEVELOPMENT REFERENCE · UI PROTOTYPE</div>
+          </footer>
+        </section>
+
+        <!-- ============ PROJECT FLOWS VIEW ============ -->
+        <section class="route-view" data-route-view="projects" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">PROJECT PORTFOLIO · FLOW MANAGEMENT</div>
+                <h1>项目流程</h1>
+                <p>
+                  集中查看每个项目的完整处理链路、执行进度与版本历史；切换项目不会丢失各自的任务与节点状态。
+                </p>
+              </div>
+              <button class="page-action" id="projectsNewTaskBtn" type="button">
+                ＋ 新建法律任务
+              </button>
+            </div>
+            <div class="metric-row">
+              <div class="metric-card">
+                <div class="n" id="projectTotalMetric">0</div>
+                <div class="l">项目总数</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="projectActiveMetric">0</div>
+                <div class="l">进行中项目</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="projectNodeMetric">0%</div>
+                <div class="l">全部节点完成率</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="projectVersionMetric">0</div>
+                <div class="l">已存流程版本</div>
+              </div>
+            </div>
+            <div class="project-flow-grid" id="projectFlowGrid"><!-- filled by JS --></div>
+            <section class="project-flow-detail" id="projectFlowDetail" hidden>
+              <!-- filled by JS -->
+            </section>
+          </div>
+        </section>
+
+        <!-- ============ MODULE LIBRARY VIEW ============ -->
+        <section class="route-view" data-route-view="modules" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">PROCESS ASSETS · VERSIONED</div>
+                <h1>流程模组库</h1>
+                <p>沉淀可复用的法律服务流程单元，统一管理输入、执行规范、质控节点与标准交付物。</p>
+              </div>
+              <div class="page-actions">
+                <button class="page-action secondary" id="openFlowCandidateBtn" type="button">
+                  ＋ 从当前流程生成候选</button
+                ><button class="page-action" id="openModuleAssetBtn" type="button">
+                  ＋ 录入 / 导入模组
+                </button>
+              </div>
+            </div>
+            <div class="metric-row">
+              <div class="metric-card">
+                <div class="n" id="publishedModuleMetric">52</div>
+                <div class="l">正式模组</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">8</div>
+                <div class="l">本项目已调用</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="candidateModuleMetric">0</div>
+                <div class="l">候选待审</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">94%</div>
+                <div class="l">模组复用率</div>
+              </div>
+            </div>
+            <div class="resource-toolbar">
+              <label class="sr-only" for="moduleSearch">检索流程模组</label>
+              <input
+                class="resource-search"
+                id="moduleSearch"
+                type="search"
+                placeholder="检索模组名称、领域或维护人…"
+              />
+              <span class="selected-count" id="moduleSelectedCount">本任务已选 6 个</span>
+            </div>
+            <div class="module-shelf-tabs" role="tablist" aria-label="模组生命周期">
+              <button
+                class="module-shelf-tab active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                data-module-shelf="published"
+              >
+                正式模组库</button
+              ><button
+                class="module-shelf-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-module-shelf="candidate"
+              >
+                候选库 <span class="count" id="candidateTabCount">0</span></button
+              ><button
+                class="module-shelf-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-module-shelf="skills"
+              >
+                Skill 目录 <span class="count" id="skillTabCount">0</span>
+              </button>
+            </div>
+            <div class="module-management">
+              <aside class="module-taxonomy" aria-label="业务领域分类">
+                <div class="module-taxonomy-head">
+                  <b>业务领域</b><span>BUSINESS TAXONOMY</span>
+                </div>
+                <button class="module-category active" type="button" data-module-category="全部">
+                  <span class="dot"></span>全部领域<span class="category-count">18</span>
+                </button>
+                <button class="module-category" type="button" data-module-category="投融资与并购">
+                  <span class="dot"></span>投融资与并购<span class="category-count">0</span>
+                </button>
+                <button class="module-category" type="button" data-module-category="公司治理">
+                  <span class="dot"></span>公司治理<span class="category-count">0</span>
+                </button>
+                <button class="module-category" type="button" data-module-category="尽职调查">
+                  <span class="dot"></span>尽职调查<span class="category-count">0</span>
+                </button>
+                <button class="module-category" type="button" data-module-category="诉讼与仲裁">
+                  <span class="dot"></span>诉讼与仲裁<span class="category-count">0</span>
+                </button>
+                <button class="module-category" type="button" data-module-category="证据与质量">
+                  <span class="dot"></span>证据与质量<span class="category-count">0</span>
+                </button>
+                <button class="module-category" type="button" data-module-category="其他">
+                  <span class="dot"></span>其他<span class="category-count">0</span>
+                </button>
+              </aside>
+              <div class="module-catalog-stack">
+                <div class="catalog-panel" data-module-shelf-view="published">
+                  <div class="catalog-toolbar">
+                    <h2>正式模组目录</h2>
+                    <span class="selected-count">仅展示经律师审定的可调用版本</span>
+                  </div>
+                  <table class="catalog-table">
+                    <thead>
+                      <tr>
+                        <th>模组名称</th>
+                        <th>业务领域</th>
+                        <th>版本</th>
+                        <th>近 30 日调用</th>
+                        <th>维护人</th>
+                        <th>状态</th>
+                      </tr>
+                    </thead>
+                    <tbody id="publishedModuleBody">
+                      <tr>
+                        <td>
+                          <div class="catalog-name">股权投融资协议审阅 SOP</div>
+                          <div class="catalog-sub">M-INV-001 · 任务拆解 / 条款审阅 / 签发</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v3.4</td>
+                        <td>42</td>
+                        <td>周衍</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">法律尽职调查全流程</div>
+                          <div class="catalog-sub">M-DD-002 · 清单 / 访谈 / 红旗 / 报告</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v2.6</td>
+                        <td>31</td>
+                        <td>王昕</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">投资条款清单核对</div>
+                          <div class="catalog-sub">M-INV-006 · 估值 / 交割 / 退出</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v2.8</td>
+                        <td>39</td>
+                        <td>王昕</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">股权转让协议审阅</div>
+                          <div class="catalog-sub">M-MA-004 · 定价 / 陈述保证 / 赔偿</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v2.2</td>
+                        <td>27</td>
+                        <td>李岚</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">公司治理条款审阅</div>
+                          <div class="catalog-sub">M-CORP-014 · 董事会 / 表决权 / 保留事项</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v2.3</td>
+                        <td>28</td>
+                        <td>李岚</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">交割条件与交割清单</div>
+                          <div class="catalog-sub">M-CLOSE-008 · CP / 签署 / 备案 / 交付</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v1.9</td>
+                        <td>34</td>
+                        <td>王昕</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">交易文件一致性校验</div>
+                          <div class="catalog-sub">M-DOC-011 · 定义 / 金额 / 日期 / 交叉引用</div>
+                        </td>
+                        <td>非诉交易</td>
+                        <td class="mono">v1.6</td>
+                        <td>36</td>
+                        <td>法律科技组</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">诉前案件评估与立案策略</div>
+                          <div class="catalog-sub">M-LIT-001 · 管辖 / 时效 / 请求 / 成本</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v3.0</td>
+                        <td>33</td>
+                        <td>陈涛</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">诉讼请求与抗辩结构化</div>
+                          <div class="catalog-sub">M-LIT-004 · 请求权基础 / 要件事实</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v2.5</td>
+                        <td>44</td>
+                        <td>赵敏</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">争议解决条款与救济路径</div>
+                          <div class="catalog-sub">M-LIT-005 · 管辖 / 仲裁 / 违约 / 执行</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v2.3</td>
+                        <td>35</td>
+                        <td>陈涛</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">对赌回购与退出效力评估</div>
+                          <div class="catalog-sub">M-INV-DIS-009 · 触发 / 效力 / 履行 / 救济</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v1.9</td>
+                        <td>24</td>
+                        <td>赵敏</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">管辖、时效与保全核查</div>
+                          <div class="catalog-sub">M-LIT-006 · 程序门槛 / 财产保全</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v2.1</td>
+                        <td>29</td>
+                        <td>陈涛</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">仲裁程序与节点管理</div>
+                          <div class="catalog-sub">M-ARB-003 · 组庭 / 举证 / 开庭 / 裁决</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v1.8</td>
+                        <td>18</td>
+                        <td>赵敏</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">庭审提纲与质证意见</div>
+                          <div class="catalog-sub">M-TRIAL-009 · 争点 / 发问 / 质证 / 辩论</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v2.0</td>
+                        <td>26</td>
+                        <td>陈涛</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">和解方案与损失测算</div>
+                          <div class="catalog-sub">M-SETTLE-005 · 区间 / 概率 / 授权边界</div>
+                        </td>
+                        <td>诉讼仲裁</td>
+                        <td class="mono">v1.7</td>
+                        <td>21</td>
+                        <td>赵敏</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">证据目录与证明目的编排</div>
+                          <div class="catalog-sub">M-EVD-002 · 页码锚点 / 证明对象 / 关联性</div>
+                        </td>
+                        <td>证据质控</td>
+                        <td class="mono">v2.9</td>
+                        <td>58</td>
+                        <td>诉讼支持组</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">类案检索与裁判倾向分析</div>
+                          <div class="catalog-sub">M-RES-007 · 检索式 / 样本 / 规则提炼</div>
+                        </td>
+                        <td>证据质控</td>
+                        <td class="mono">v2.4</td>
+                        <td>47</td>
+                        <td>知识管理组</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div class="catalog-name">四眼复核与引用核验</div>
+                          <div class="catalog-sub">M-QA-002 · 事实 / 法律 / 引用 / 交付</div>
+                        </td>
+                        <td>证据质控</td>
+                        <td class="mono">v4.2</td>
+                        <td>72</td>
+                        <td>周衍</td>
+                        <td><span class="status-tag">已发布</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="catalog-panel" data-module-shelf-view="candidate" hidden>
+                  <div class="catalog-toolbar">
+                    <h2>候选模组</h2>
+                    <span class="selected-count">AI 运行沉淀与新录入资产</span>
+                  </div>
+                  <div class="candidate-note">
+                    <b>治理门禁</b
+                    ><span
+                      >候选模组不能被项目直接调用；须由具名律师核验运行证据、适用边界、纵深逻辑与质量门禁，审定后才进入正式模组库。</span
+                    >
+                  </div>
+                  <table class="catalog-table candidate-table">
+                    <thead>
+                      <tr>
+                        <th>候选模组</th>
+                        <th>业务领域</th>
+                        <th>候选版本</th>
+                        <th>运行证据</th>
+                        <th>提交人</th>
+                        <th>审定状态</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="candidateModuleBody"></tbody>
+                  </table>
+                  <div class="candidate-empty" id="candidateModuleEmpty">
+                    候选库暂无模组。可从当前项目流程生成，或录入 / 导入新模组。
+                  </div>
+                </div>
+                <div class="catalog-panel" data-module-shelf-view="skills" hidden>
+                  <div class="catalog-toolbar">
+                    <h2>Skill 目录</h2>
+                    <span class="selected-count"
+                      >经审定的可编排能力单元 · 点击卡片查看完整定义</span
+                    >
+                  </div>
+                  <div class="skill-catalog-grid" id="skillCatalogGrid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ KNOWLEDGE VIEW ============ -->
+        <section class="route-view" data-route-view="knowledge" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">KNOWLEDGE BASE · VERIFIED SOURCES</div>
+                <h1>知识库</h1>
+                <p>
+                  汇集法规、裁判观点、监管口径与项目经验，为流程节点提供可追溯、可验证的专业依据。
+                </p>
+              </div>
+              <button class="page-action" id="openKnowledgeAssetBtn" type="button">
+                ＋ 录入 / 导入知识
+              </button>
+            </div>
+            <div class="metric-row">
+              <div class="metric-card">
+                <div class="n">1,284</div>
+                <div class="l">有效知识条目</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">214</div>
+                <div class="l">投融资类案</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">96%</div>
+                <div class="l">来源已核验</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">3</div>
+                <div class="l">本项目引用</div>
+              </div>
+            </div>
+            <div class="resource-toolbar">
+              <label class="sr-only" for="knowledgeSearch">检索知识库</label>
+              <input
+                class="resource-search"
+                id="knowledgeSearch"
+                type="search"
+                placeholder="检索标题、来源或关键词…"
+              />
+              <span class="selected-count" id="knowledgeSelectedCount">本任务已引用 3 条</span>
+            </div>
+            <div class="knowledge-grid">
+              <article class="resource-card">
+                <div class="type">RISK MAP · INTERNAL</div>
+                <h3>投融资风险图谱</h3>
+                <p>覆盖估值调整、优先权、公司治理、回购退出与争议解决五类核心风险。</p>
+                <div class="resource-meta"><span>更新 2026-07-12</span><span>引用 86</span></div>
+              </article>
+              <article class="resource-card">
+                <div class="type">CASE DIGEST · VERIFIED</div>
+                <h3>对赌及回购条款类案观点</h3>
+                <p>归纳公司回购、股东补偿及债权人保护相关裁判路径与争议焦点。</p>
+                <div class="resource-meta"><span>214 件类案</span><span>引用 142</span></div>
+              </article>
+              <article class="resource-card">
+                <div class="type">REGULATORY · CURRENT</div>
+                <h3>私募股权监管口径库</h3>
+                <p>整理基金备案、适当性、信息披露和关联交易等监管要求及更新记录。</p>
+                <div class="resource-meta"><span>更新 2026-07-09</span><span>引用 71</span></div>
+              </article>
+              <article class="resource-card">
+                <div class="type">CLAUSE BANK · CURATED</div>
+                <h3>投资协议条款范本库</h3>
+                <p>按投资方、创始股东与目标公司三种立场维护条款范本及谈判注释。</p>
+                <div class="resource-meta"><span>326 条范本</span><span>引用 198</span></div>
+              </article>
+              <article class="resource-card">
+                <div class="type">PLAYBOOK · INTERNAL</div>
+                <h3>A 轮交易审阅手册</h3>
+                <p>从尽调结论到协议落地的审阅次序、关键检查点与常见遗漏提示。</p>
+                <div class="resource-meta"><span>版本 v2.4</span><span>引用 64</span></div>
+              </article>
+              <article class="resource-card">
+                <div class="type">MEMO · EXPERT</div>
+                <h3>公司治理权利边界备忘</h3>
+                <p>总结董事席位、一票否决权、知情权与法定治理结构的衔接方式。</p>
+                <div class="resource-meta"><span>李岚维护</span><span>引用 53</span></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ SCRIPT LIBRARY VIEW ============ -->
+        <section class="route-view" data-route-view="scripts" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">DETERMINISTIC AUTOMATION · VERSIONED</div>
+                <h1>脚本库</h1>
+                <p>
+                  管理标准 SOP
+                  中可重复、可审计的固定脚本。脚本只处理明确的格式转换、文件规范化与质量检查，不替代律师判断。
+                </p>
+              </div>
+              <button class="page-action" id="validateScriptsBtn" type="button">
+                校验运行环境
+              </button>
+            </div>
+            <div class="metric-row">
+              <div class="metric-card">
+                <div class="n">8</div>
+                <div class="l">已登记脚本</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">3</div>
+                <div class="l">文档转换引擎</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">100%</div>
+                <div class="l">命令与版本可追溯</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="scriptSelectedMetric">0</div>
+                <div class="l">本任务已调用</div>
+              </div>
+            </div>
+            <div class="resource-toolbar">
+              <label class="sr-only" for="scriptSearch">检索脚本</label
+              ><input
+                class="resource-search"
+                id="scriptSearch"
+                type="search"
+                placeholder="检索工具、输入输出格式或脚本名称…"
+              /><span class="selected-count" id="scriptSelectedCount">本任务已调用 0 个</span>
+            </div>
+            <div class="script-grid" id="scriptGrid">
+              <article class="script-card" data-script-name="MinerU PDF / 扫描件转 Markdown">
+                <div class="script-top">
+                  <span class="script-id">S-ING-001</span
+                  ><span class="script-runtime">MINERU · PYTHON</span>
+                </div>
+                <h3>MinerU PDF / 扫描件转 Markdown</h3>
+                <p>
+                  将上传的 PDF 或扫描件解析为带页码锚点的
+                  Markdown、图片目录与结构化元数据，供证据和条款节点复用。
+                </p>
+                <div class="script-flow"><span>PDF / IMAGE</span>→<span>MD + JSON</span></div>
+                <div class="script-command">magic-pdf -p input.pdf -o ./normalized</div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="MinerU PDF / 扫描件转 Markdown"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="Docling Office / PDF 结构化转换">
+                <div class="script-top">
+                  <span class="script-id">S-ING-002</span
+                  ><span class="script-runtime">DOCLING · PYTHON</span>
+                </div>
+                <h3>Docling Office / PDF 结构化转换</h3>
+                <p>
+                  将 Word、PPT、Excel 或数字型 PDF 统一转换为 Markdown /
+                  JSON，保留标题、表格与文档层级。
+                </p>
+                <div class="script-flow"><span>DOCX / PDF</span>→<span>MD + JSON</span></div>
+                <div class="script-command">docling input.docx --to md --output ./normalized</div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="Docling Office / PDF 结构化转换"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="Pandoc Markdown 转 Word">
+                <div class="script-top">
+                  <span class="script-id">S-OUT-001</span
+                  ><span class="script-runtime">PANDOC · CLI</span>
+                </div>
+                <h3>Pandoc Markdown 转 Word</h3>
+                <p>
+                  在最终 Markdown 通过律师复核后，套用律所 reference.docx 样式生成可签发
+                  Word，并写入标题、作者和版本元数据。
+                </p>
+                <div class="script-flow"><span>FINAL.MD</span>→<span>FINAL.DOCX</span></div>
+                <div class="script-command">
+                  pandoc final.md -o final.docx --reference-doc=reference.docx
+                </div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="Pandoc Markdown 转 Word"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="Pandoc Markdown 转 PDF">
+                <div class="script-top">
+                  <span class="script-id">S-OUT-002</span
+                  ><span class="script-runtime">PANDOC · CLI</span>
+                </div>
+                <h3>Pandoc Markdown 转 PDF</h3>
+                <p>
+                  将已签发 Markdown 生成带目录、页眉页脚与统一字体的 PDF
+                  归档件，适合成果包与审计留痕。
+                </p>
+                <div class="script-flow"><span>FINAL.MD</span>→<span>FINAL.PDF</span></div>
+                <div class="script-command">pandoc final.md -o final.pdf --pdf-engine=xelatex</div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="Pandoc Markdown 转 PDF"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="附件哈希与命名规范化">
+                <div class="script-top">
+                  <span class="script-id">S-ING-004</span
+                  ><span class="script-runtime">POWERSHELL</span>
+                </div>
+                <h3>附件哈希与命名规范化</h3>
+                <p>
+                  登记
+                  SHA-256、文件大小、来源与规范文件名，形成附件清单，避免同名覆盖并支持证据链校验。
+                </p>
+                <div class="script-flow"><span>RAW FILES</span>→<span>MANIFEST.JSON</span></div>
+                <div class="script-command">Get-FileHash ./uploads/* -Algorithm SHA256</div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="附件哈希与命名规范化"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="Markdown 引用与链接核验">
+                <div class="script-top">
+                  <span class="script-id">S-QA-003</span
+                  ><span class="script-runtime">NODE · CI</span>
+                </div>
+                <h3>Markdown 引用与链接核验</h3>
+                <p>
+                  检查脚注编号、引用缺失、内部链接和附件锚点；失败时阻断 Pandoc
+                  签发脚本并回到质量门禁。
+                </p>
+                <div class="script-flow"><span>DRAFT.MD</span>→<span>QA REPORT</span></div>
+                <div class="script-command">node verify-citations.js ./final.md --strict</div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="Markdown 引用与链接核验"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="Pandoc Word 转 Markdown">
+                <div class="script-top">
+                  <span class="script-id">S-ING-006</span
+                  ><span class="script-runtime">PANDOC · CLI</span>
+                </div>
+                <h3>Pandoc Word 转 Markdown</h3>
+                <p>
+                  将律师上传的 Word 修订稿转为
+                  Markdown，抽取媒体文件并保留批注前后的版本标识，便于进入后续分析链路。
+                </p>
+                <div class="script-flow"><span>DOCX</span>→<span>MD + MEDIA</span></div>
+                <div class="script-command">
+                  pandoc input.docx -t gfm --extract-media=./media -o input.md
+                </div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="Pandoc Word 转 Markdown"
+                >
+                  加入当前任务
+                </button>
+              </article>
+              <article class="script-card" data-script-name="成果包清单与哈希校验">
+                <div class="script-top">
+                  <span class="script-id">S-OUT-006</span
+                  ><span class="script-runtime">POWERSHELL</span>
+                </div>
+                <h3>成果包清单与哈希校验</h3>
+                <p>
+                  对 Word、PDF、Markdown、附件索引和转换日志生成最终清单与
+                  SHA-256，确保交付包完整且可审计。
+                </p>
+                <div class="script-flow"><span>DELIVERABLES</span>→<span>MANIFEST</span></div>
+                <div class="script-command">
+                  Get-ChildItem ./deliverables | Get-FileHash -Algorithm SHA256
+                </div>
+                <button
+                  class="use-resource"
+                  type="button"
+                  data-resource-kind="scripts"
+                  data-resource-name="成果包清单与哈希校验"
+                >
+                  加入当前任务
+                </button>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ EXPERT NETWORK VIEW ============ -->
+        <section class="route-view" data-route-view="experts" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">EXPERT NETWORK · AVAILABILITY</div>
+                <h1>专家网络</h1>
+                <p>
+                  按业务领域、专业标签、项目经验与当前档期匹配审阅专家，支持诉讼与非诉交叉会诊。
+                </p>
+              </div>
+              <button class="page-action" type="button">＋ 邀请专家</button>
+            </div>
+            <div class="metric-row">
+              <div class="metric-card">
+                <div class="n">46</div>
+                <div class="l">网络内专家</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">12</div>
+                <div class="l">专业领域</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">31</div>
+                <div class="l">本周可排期</div>
+              </div>
+              <div class="metric-card">
+                <div class="n">5</div>
+                <div class="l">本项目团队成员</div>
+              </div>
+            </div>
+            <div class="resource-toolbar">
+              <label class="sr-only" for="expertSearch">检索专家网络</label>
+              <input
+                class="resource-search"
+                id="expertSearch"
+                type="search"
+                placeholder="检索姓名、领域或专业标签…"
+              />
+              <span class="selected-count" id="expertSelectedCount">本任务已匹配 5 人</span>
+            </div>
+            <div class="expert-grid">
+              <article class="expert-card">
+                <div class="expert-top">
+                  <div class="expert-avatar">王</div>
+                  <div>
+                    <div class="expert-name">王昕</div>
+                    <div class="expert-role">非诉高级合伙人 · 15 年</div>
+                  </div>
+                </div>
+                <div class="skill-tags">
+                  <span>私募股权</span><span>交易结构</span><span>估值调整</span>
+                </div>
+                <div class="expert-foot"><span>本周可用 6h</span><span>匹配度 96%</span></div>
+              </article>
+              <article class="expert-card">
+                <div class="expert-top">
+                  <div class="expert-avatar">李</div>
+                  <div>
+                    <div class="expert-name">李岚</div>
+                    <div class="expert-role">公司业务合伙人 · 13 年</div>
+                  </div>
+                </div>
+                <div class="skill-tags">
+                  <span>公司治理</span><span>董事会</span><span>股东权利</span>
+                </div>
+                <div class="expert-foot"><span>本周可用 8h</span><span>匹配度 93%</span></div>
+              </article>
+              <article class="expert-card">
+                <div class="expert-top">
+                  <div class="expert-avatar">陈</div>
+                  <div>
+                    <div class="expert-name">陈涛</div>
+                    <div class="expert-role">争议解决合伙人 · 16 年</div>
+                  </div>
+                </div>
+                <div class="skill-tags">
+                  <span>合同争议</span><span>救济路径</span><span>保全执行</span>
+                </div>
+                <div class="expert-foot"><span>本周可用 4h</span><span>匹配度 91%</span></div>
+              </article>
+              <article class="expert-card">
+                <div class="expert-top">
+                  <div class="expert-avatar">赵</div>
+                  <div>
+                    <div class="expert-name">赵敏</div>
+                    <div class="expert-role">资深律师 · 11 年</div>
+                  </div>
+                </div>
+                <div class="skill-tags">
+                  <span>投融资争议</span><span>对赌回购</span><span>仲裁</span>
+                </div>
+                <div class="expert-foot"><span>本周可用 10h</span><span>匹配度 89%</span></div>
+              </article>
+              <article class="expert-card">
+                <div class="expert-top">
+                  <div class="expert-avatar">周</div>
+                  <div>
+                    <div class="expert-name">周衍</div>
+                    <div class="expert-role">项目负责人 · 会诊召集人</div>
+                  </div>
+                </div>
+                <div class="skill-tags">
+                  <span>项目统筹</span><span>交叉复核</span><span>质量控制</span>
+                </div>
+                <div class="expert-foot"><span>本周可用 7h</span><span>匹配度 95%</span></div>
+              </article>
+              <article class="expert-card">
+                <div class="expert-top">
+                  <div class="expert-avatar">许</div>
+                  <div>
+                    <div class="expert-name">许闻</div>
+                    <div class="expert-role">监管合规顾问 · 12 年</div>
+                  </div>
+                </div>
+                <div class="skill-tags">
+                  <span>基金合规</span><span>监管沟通</span><span>信息披露</span>
+                </div>
+                <div class="expert-foot"><span>本周可用 5h</span><span>匹配度 84%</span></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ LOG MONITOR VIEW ============ -->
+        <section class="route-view" data-route-view="logs" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">RUNTIME OBSERVABILITY · AUDIT TRAIL</div>
+                <h1>运行日志</h1>
+                <p>
+                  监控任务编排、资源调用、节点执行与人工编辑事件，形成可筛选、可导出的项目审计轨迹。
+                </p>
+              </div>
+              <button class="page-action" id="exportLogsBtn" type="button">导出日志</button>
+            </div>
+            <div class="log-metrics">
+              <div class="metric-card">
+                <div class="n" id="logTotalMetric">0</div>
+                <div class="l">累计事件</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="logSuccessMetric">0</div>
+                <div class="l">成功事件</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="logWarnMetric">0</div>
+                <div class="l">警告事件</div>
+              </div>
+              <div class="metric-card">
+                <div class="n" id="logNodesMetric">0</div>
+                <div class="l">涉及节点</div>
+              </div>
+            </div>
+            <div class="log-console">
+              <div class="log-toolbar">
+                <label class="sr-only" for="logSearch">检索日志</label>
+                <input
+                  class="resource-search"
+                  id="logSearch"
+                  type="search"
+                  placeholder="检索事件、节点或来源…"
+                />
+                <select class="filter-chip" id="logLevelFilter" aria-label="日志级别">
+                  <option value="all">全部级别</option>
+                  <option value="info">INFO</option>
+                  <option value="success">SUCCESS</option>
+                  <option value="warn">WARN</option>
+                  <option value="error">ERROR</option>
+                </select>
+                <button class="tool-btn" id="clearLogsBtn" type="button">清空</button>
+                <button class="tool-btn" id="pauseLogsBtn" type="button">暂停刷新</button>
+                <span class="live-toggle" id="liveLogState"><i></i><span>LIVE</span></span>
+              </div>
+              <div class="log-table-wrap" id="logTableWrap">
+                <table class="log-table">
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>级别</th>
+                      <th>来源</th>
+                      <th>节点</th>
+                      <th>事件</th>
+                    </tr>
+                  </thead>
+                  <tbody id="logTableBody"></tbody>
+                </table>
+                <div class="log-empty" id="logEmpty">暂无匹配日志</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ SETTINGS VIEW ============ -->
+        <section class="route-view" data-route-view="settings" hidden>
+          <div class="page-wrap">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">SYSTEM CONFIGURATION · LOCAL MVP</div>
+                <h1>设置</h1>
+                <p>
+                  配置 LLM、Embedding、文档解析与成果转换服务。当前 Demo
+                  仅在本浏览器本地保存，不会主动发起外部 API 请求。
+                </p>
+              </div>
+              <button class="page-action" id="saveSettingsBtn" type="button">保存设置</button>
+            </div>
+            <div class="settings-layout">
+              <section class="settings-card">
+                <h2>LLM 与 API</h2>
+                <p>支持 OpenAI 兼容接口、Azure OpenAI、Anthropic 和本地模型网关。</p>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="settingProvider">服务提供方</label
+                    ><select id="settingProvider">
+                      <option value="openai-compatible">OpenAI Compatible</option>
+                      <option value="openai">OpenAI</option>
+                      <option value="azure">Azure OpenAI</option>
+                      <option value="anthropic">Anthropic</option>
+                      <option value="ollama">Ollama / Local</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="settingModel">默认模型</label
+                    ><input id="settingModel" type="text" placeholder="例如：gpt-5.2" />
+                  </div>
+                  <div class="form-field full">
+                    <label for="settingApiBase">API Base URL</label
+                    ><input
+                      id="settingApiBase"
+                      type="url"
+                      placeholder="https://api.example.com/v1"
+                    />
+                  </div>
+                  <div class="form-field full">
+                    <label for="settingApiKey">API Key</label
+                    ><input
+                      id="settingApiKey"
+                      type="password"
+                      autocomplete="off"
+                      placeholder="sk-••••••••"
+                    />
+                  </div>
+                  <div class="form-field">
+                    <label for="settingTemperature">Temperature</label
+                    ><input id="settingTemperature" type="number" min="0" max="2" step="0.1" />
+                  </div>
+                  <div class="form-field">
+                    <label for="settingContext">最大上下文</label
+                    ><input id="settingContext" type="number" min="1024" step="1024" />
+                  </div>
+                  <div class="form-field">
+                    <label for="settingEmbedding">Embedding 模型</label
+                    ><input
+                      id="settingEmbedding"
+                      type="text"
+                      placeholder="text-embedding-3-large"
+                    />
+                  </div>
+                  <div class="form-field">
+                    <label for="settingRequestTimeout">请求超时（秒）</label
+                    ><input id="settingRequestTimeout" type="number" min="5" max="600" />
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" id="testSettingsBtn" type="button">测试配置</button
+                  ><button class="btn primary" id="saveSettingsInlineBtn" type="button">
+                    保存
+                  </button>
+                </div>
+              </section>
+              <aside class="settings-card">
+                <h2>文档工具链</h2>
+                <p>决定附件标准化与最终成果转换节点优先调用的脚本。</p>
+                <div class="form-grid">
+                  <div class="form-field full">
+                    <label for="settingPdfParser">PDF / 扫描件解析</label
+                    ><select id="settingPdfParser">
+                      <option value="mineru">MinerU</option>
+                      <option value="docling">Docling</option>
+                      <option value="hybrid">MinerU + Docling 自动选择</option>
+                    </select>
+                  </div>
+                  <div class="form-field full">
+                    <label for="settingOfficeParser">Office 文档解析</label
+                    ><select id="settingOfficeParser">
+                      <option value="docling">Docling</option>
+                      <option value="pandoc">Pandoc</option>
+                    </select>
+                  </div>
+                  <div class="form-field full">
+                    <label for="settingRenderer">最终成果转换</label
+                    ><select id="settingRenderer">
+                      <option value="pandoc-word">Pandoc → Word</option>
+                      <option value="pandoc-both">Pandoc → Word + PDF</option>
+                      <option value="markdown-only">仅保留 Markdown</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="setting-status" id="settingStatus">
+                  <i></i><span>尚未校验配置</span>
+                </div>
+                <div class="settings-note">
+                  生产环境应改用服务端密钥托管或企业密钥管理系统。浏览器本地配置仅用于当前原型演示。
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="taskModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">NEW LEGAL TASK · AI ORCHESTRATION</div>
+            <h2 id="taskModalTitle">描述需要完成的法律任务</h2>
+          </div>
+          <button class="modal-close" id="closeTaskModal" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+          <label class="modal-label" for="modalTaskInput">任务目标与期望交付</label>
+          <textarea
+            id="modalTaskInput"
+            maxlength="500"
+            placeholder="例如：代表公司处理一宗核心员工离职引发的竞业限制争议，评估证据与胜诉风险，制定仲裁及谈判方案…"
+          ></textarea>
+          <div class="example-row" aria-label="示例任务">
+            <button class="example-chip" type="button" data-example="equity">
+              股权投融资协议审阅
+            </button>
+            <button class="example-chip" type="button" data-example="labor">
+              劳动争议应对方案
+            </button>
+            <button class="example-chip" type="button" data-example="data">数据合规专项核查</button>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="cancelTaskModal" type="button">取消</button>
+            <button class="btn primary" id="createTaskBtn" type="button">AI 分析并生成链路</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="ruleEditorModal" hidden>
+      <section
+        class="modal rule-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ruleEditorTitle"
+      >
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">ORCHESTRATION RULESET · ADJUSTABLE</div>
+            <h2 id="ruleEditorTitle">编排判断规则</h2>
+          </div>
+          <button class="modal-close" id="closeRuleEditor" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-explainer">
+            <b>当前规则：</b
+            >先从任务文本和附件计算复杂度、风险与自主度，再依据阈值决定专业议题数量、脚本/混合/探索模式及是否触发会诊。保存规则会重新分析当前任务；已编辑的节点、参数和布局默认按稳定节点编号保留。
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>规则身份</h3>
+              <span>IDENTITY</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="ruleName">规则名称</label><input id="ruleName" type="text" />
+              </div>
+              <div class="form-field">
+                <label for="ruleVersion">版本</label><input id="ruleVersion" type="text" />
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>评分与专业分支</h3>
+              <span>SCORING</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="ruleComplexityBase">复杂度基础分</label
+                ><input id="ruleComplexityBase" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleRiskBase">风险基础分</label
+                ><input id="ruleRiskBase" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleTopic3Threshold">启用 3 个专业议题的复杂度</label
+                ><input id="ruleTopic3Threshold" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleTopic4Threshold">启用 4 个专业议题的复杂度</label
+                ><input id="ruleTopic4Threshold" type="number" min="0" max="100" />
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>自主度判断</h3>
+              <span>AUTONOMY</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="ruleAutonomyBase">自主度基础分</label
+                ><input id="ruleAutonomyBase" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleOpenEndedBonus">开放式任务加分</label
+                ><input id="ruleOpenEndedBonus" type="number" min="0" max="50" />
+              </div>
+              <div class="form-field">
+                <label for="ruleScriptMax">脚本主导上限</label
+                ><input id="ruleScriptMax" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleExplorationMin">自主探索起点</label
+                ><input id="ruleExplorationMin" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleHighRiskPenalty">高风险扣分</label
+                ><input id="ruleHighRiskPenalty" type="number" min="0" max="50" />
+              </div>
+              <div class="form-field">
+                <label for="ruleSopPenalty">明确 SOP 要求扣分</label
+                ><input id="ruleSopPenalty" type="number" min="0" max="50" />
+              </div>
+              <div class="form-field">
+                <label for="ruleCrossDomainBonus">跨专业议题加分</label
+                ><input id="ruleCrossDomainBonus" type="number" min="0" max="50" />
+              </div>
+              <div class="form-field">
+                <label for="ruleAttachmentPenalty">多份正式材料扣分</label
+                ><input id="ruleAttachmentPenalty" type="number" min="0" max="50" />
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>会诊与变更保护</h3>
+              <span>GOVERNANCE</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="ruleConsultRisk">触发专家会诊的风险分</label
+                ><input id="ruleConsultRisk" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleConsultTopics">触发会诊的专业议题数</label
+                ><input id="ruleConsultTopics" type="number" min="2" max="4" />
+              </div>
+              <div class="form-field full">
+                <label class="rule-check"
+                  ><input id="rulePreserveEdits" type="checkbox" />
+                  <span
+                    ><b>重新编排时保留人工调整</b><br />按 N-05、N-05.1
+                    等稳定编号保留节点内容、参数、状态与布局。</span
+                  ></label
+                >
+              </div>
+              <div class="form-field full">
+                <label for="ruleNotes">规则备注 / 后续完善方向</label
+                ><textarea
+                  id="ruleNotes"
+                  placeholder="记录尚待验证的业务假设、例外条件或后续版本调整说明"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="resetRuleEditor" type="button">恢复默认</button>
+            <button class="btn" id="cancelRuleEditor" type="button">取消</button>
+            <button class="btn primary" id="saveRuleEditor" type="button">保存并应用规则</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="assetModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="assetModalTitle">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">ASSET INGESTION · LOCAL MVP</div>
+            <h2 id="assetModalTitle">录入流程模组</h2>
+          </div>
+          <button class="modal-close" id="closeAssetModal" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="asset-tabs" role="tablist">
+          <button class="asset-tab active" type="button" data-asset-tab="manual">手工录入</button>
+          <button class="asset-tab" type="button" data-asset-tab="import">文件导入</button>
+          <button class="asset-tab" type="button" data-asset-tab="integration">
+            Prompt / Skill
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="asset-pane" data-asset-pane="manual">
+            <div class="form-grid">
+              <div class="form-field full">
+                <label for="assetName">名称 *</label
+                ><input id="assetName" type="text" placeholder="输入资产名称" />
+              </div>
+              <div class="form-field">
+                <label for="assetDomain">业务领域 / 类型</label
+                ><input id="assetDomain" type="text" placeholder="例如：投融资" />
+              </div>
+              <div class="form-field">
+                <label for="assetVersion">版本</label
+                ><input id="assetVersion" type="text" value="v1.0" />
+              </div>
+              <div class="form-field full">
+                <label for="assetTags">标签</label
+                ><input id="assetTags" type="text" placeholder="使用逗号分隔" />
+              </div>
+              <div class="form-field full">
+                <label for="assetDescription">内容摘要 / 使用说明 *</label
+                ><textarea
+                  id="assetDescription"
+                  placeholder="描述适用条件、输入、执行规范与预期产出"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="asset-pane" data-asset-pane="import" hidden>
+            <input
+              class="sr-only"
+              id="assetFileInput"
+              type="file"
+              multiple
+              accept=".json,.csv,.md,.txt"
+            />
+            <div class="drop-zone" id="assetDropZone" tabindex="0">
+              <strong>拖入文件或点击选择</strong
+              ><span>支持 JSON、CSV、Markdown、TXT；可一次导入多个文件</span>
+            </div>
+            <div class="import-preview" id="importPreview"></div>
+          </div>
+          <div class="asset-pane" data-asset-pane="integration" hidden>
+            <div class="integration-note">
+              这里作为 Prompt 与 Skill 资产接入层。MVP 会保存 Prompt 内容及 Skill
+              包元数据；后续可将保存动作替换为版本仓库、评测流水线和运行时发布接口。
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="promptAssetName">Prompt 名称</label
+                ><input id="promptAssetName" type="text" placeholder="例如：投融资条款风险识别" />
+              </div>
+              <div class="form-field">
+                <label for="promptAssetVersion">版本</label
+                ><input id="promptAssetVersion" type="text" value="v0.1" />
+              </div>
+              <div class="form-field full">
+                <label for="promptAssetContent">Prompt 内容</label
+                ><textarea
+                  id="promptAssetContent"
+                  placeholder="输入 system / task prompt，支持 {{task}} 等变量占位"
+                ></textarea>
+              </div>
+              <div class="form-field full">
+                <label for="skillAssetFile">Skill 包</label
+                ><input id="skillAssetFile" type="file" accept=".zip,.md,.json" />
+              </div>
+            </div>
+            <div class="asset-shelf">
+              <h3>已登记接口资产</h3>
+              <div id="assetShelfList"></div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="cancelAssetModal" type="button">取消</button>
+            <button class="btn primary" id="saveAssetBtn" type="button">保存资产</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="nodeEditorModal" hidden>
+      <section
+        class="modal agent-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nodeEditorTitle"
+      >
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow" id="nodeEditorKicker">NODE EDITOR</div>
+            <h2 id="nodeEditorTitle">编辑流程节点</h2>
+          </div>
+          <button class="modal-close" id="closeNodeEditor" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>节点身份与职责</h3>
+              <span>IDENTITY</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field full">
+                <label for="editNodeLabel">节点名称</label><input id="editNodeLabel" type="text" />
+              </div>
+              <div class="form-field">
+                <label for="editNodeCategory">执行类型</label
+                ><select id="editNodeCategory">
+                  <option value="auto">规则自动化</option>
+                  <option value="script">固定脚本</option>
+                  <option value="ai">AI 辅助</option>
+                  <option value="expert">专家审阅</option>
+                  <option value="consult">专家会诊</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editNodeStatus">状态</label
+                ><select id="editNodeStatus">
+                  <option value="todo">待启动</option>
+                  <option value="active">进行中</option>
+                  <option value="done">已完成</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editNodeOrigin">流程来源</label
+                ><select id="editNodeOrigin">
+                  <option value="library">流程模组库</option>
+                  <option value="ai-generated">AI 自动生成</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editNodeOriginReason">来源引用 / 生成依据</label
+                ><input id="editNodeOriginReason" type="text" />
+              </div>
+              <div class="form-field full">
+                <label for="editNodeExecutor">执行方</label
+                ><input id="editNodeExecutor" type="text" />
+              </div>
+              <div class="form-field">
+                <label for="editAgentRole">Agent 角色</label
+                ><input id="editAgentRole" type="text" />
+              </div>
+              <div class="form-field">
+                <label for="editAgentPurpose">Agent 目标</label
+                ><input id="editAgentPurpose" type="text" />
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>Prompt 与工作指令</h3>
+              <span>PROMPT</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field full prompt-field">
+                <label for="editAgentSystemPrompt">System Prompt</label
+                ><textarea id="editAgentSystemPrompt"></textarea>
+              </div>
+              <div class="form-field full prompt-field">
+                <label for="editAgentInstructions">执行步骤 / Instructions</label
+                ><textarea id="editAgentInstructions"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>输入、产出与 Schema</h3>
+              <span>CONTRACT</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="editNodeInput">输入说明</label><textarea id="editNodeInput"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="editNodeOutput">产出说明</label
+                ><textarea id="editNodeOutput"></textarea>
+              </div>
+              <div class="form-field schema-field">
+                <label for="editAgentInputSchema">Input Schema</label
+                ><textarea id="editAgentInputSchema"></textarea>
+              </div>
+              <div class="form-field schema-field">
+                <label for="editAgentOutputSchema">Output Schema</label
+                ><textarea id="editAgentOutputSchema"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>模型、工具与知识</h3>
+              <span>RUNTIME</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="editAgentModel">模型 / 执行器</label
+                ><select id="editAgentModel">
+                  <option value="gpt-5.2">gpt-5.2</option>
+                  <option value="gpt-5.2-mini">gpt-5.2-mini</option>
+                  <option value="human-expert">human-expert</option>
+                  <option value="hybrid">hybrid</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editAgentTemperature">Temperature</label
+                ><input id="editAgentTemperature" type="number" min="0" max="1" step="0.1" />
+              </div>
+              <div class="form-field">
+                <label for="editAgentMaxContext">最大上下文 Token</label
+                ><input id="editAgentMaxContext" type="number" min="1000" step="1000" />
+              </div>
+              <div class="form-field">
+                <label for="editAgentTraceLevel">日志级别</label
+                ><select id="editAgentTraceLevel">
+                  <option>精简</option>
+                  <option>标准</option>
+                  <option>完整</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editNodeResources">调用资源</label
+                ><textarea id="editNodeResources" placeholder="每行一项"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="editAgentTools">Tools</label
+                ><textarea id="editAgentTools" placeholder="每行一项"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="editAgentSkills">Skills</label
+                ><textarea id="editAgentSkills" placeholder="每行一项"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="editAgentKnowledge">Knowledge Bases</label
+                ><textarea id="editAgentKnowledge" placeholder="每行一项"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>执行与治理策略</h3>
+              <span>GOVERNANCE</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="editAgentTimeout">超时（分钟）</label
+                ><input id="editAgentTimeout" type="number" min="1" />
+              </div>
+              <div class="form-field">
+                <label for="editAgentRetries">失败重试</label
+                ><input id="editAgentRetries" type="number" min="0" max="10" />
+              </div>
+              <div class="form-field full">
+                <label for="editAgentApproval">人工审批策略</label
+                ><select id="editAgentApproval">
+                  <option>无需审批</option>
+                  <option>风险阈值触发</option>
+                  <option>输出前复核</option>
+                  <option>必须人工确认</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label for="editAgentStopConditions">停止 / 升级条件</label
+                ><textarea id="editAgentStopConditions"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="cancelNodeEditor" type="button">取消</button>
+            <button class="btn primary" id="saveNodeEditor" type="button">保存节点</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="modal-backdrop" id="resourceEditorModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="resourceEditorTitle">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow" id="resourceEditorKicker">RESOURCE EDITOR</div>
+            <h2 id="resourceEditorTitle">编辑资源</h2>
+          </div>
+          <button class="modal-close" id="closeResourceEditor" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-field full">
+              <label for="resourceEditName">名称</label><input id="resourceEditName" type="text" />
+            </div>
+            <div class="form-field">
+              <label id="resourceEditDomainLabel" for="resourceEditDomain">业务领域</label
+              ><input id="resourceEditDomain" type="text" />
+            </div>
+            <div class="form-field">
+              <label id="resourceEditVersionLabel" for="resourceEditVersion">版本</label
+              ><input id="resourceEditVersion" type="text" />
+            </div>
+            <div class="form-field full">
+              <label id="resourceEditDescriptionLabel" for="resourceEditDescription">说明</label
+              ><textarea id="resourceEditDescription"></textarea>
+            </div>
+            <div class="form-field full">
+              <label id="resourceEditTagsLabel" for="resourceEditTags">标签</label
+              ><input id="resourceEditTags" type="text" placeholder="使用逗号分隔" />
+            </div>
+            <div class="form-field full">
+              <label id="resourceEditMetricLabel" for="resourceEditMetric">状态 / 可用性</label
+              ><input id="resourceEditMetric" type="text" />
+            </div>
+          </div>
+          <section class="module-depth-editor" id="moduleDepthEditor" hidden>
+            <div class="module-editor-head">
+              <b>模组纵深与 Skill 联动</b><span>VERTICAL DEPTH · SKILL CONTRACT</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-field full">
+                <label for="moduleEditDepth">纵深层级 / 处理链（每行一个层级）</label
+                ><textarea
+                  id="moduleEditDepth"
+                  placeholder="L1 目标与边界确认&#10;L2 事实、材料或条款拆解&#10;L3 专业判断与方案比较&#10;L4 质控、交付与复用反馈"
+                ></textarea>
+              </div>
+              <div class="form-field full">
+                <label for="moduleEditTopology">子流程拓扑</label
+                ><select id="moduleEditTopology">
+                  <option value="serial">串行推进</option>
+                  <option value="parallel">并行研判后汇合</option>
+                  <option value="mixed">混合拓扑（并行 + 串行）</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="moduleEditInput">输入契约</label
+                ><textarea id="moduleEditInput"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="moduleEditOutput">输出契约</label
+                ><textarea id="moduleEditOutput"></textarea>
+              </div>
+              <div class="form-field full">
+                <label for="moduleEditGates">阶段门禁 / 升级条件（每行一个规则）</label
+                ><textarea id="moduleEditGates"></textarea>
+              </div>
+              <div class="form-field full">
+                <label for="moduleEditSkills">绑定 Skills（逗号分隔，可关联已登记 Skill）</label
+                ><input
+                  id="moduleEditSkills"
+                  type="text"
+                  list="skillRegistryOptions"
+                  placeholder="条款拆解 Skill，风险矩阵 Skill，引用核验 Skill"
+                /><datalist id="skillRegistryOptions"></datalist>
+              </div>
+              <div class="form-field full">
+                <label for="moduleEditSkillPolicy">Skill 联动策略</label
+                ><input
+                  id="moduleEditSkillPolicy"
+                  type="text"
+                  placeholder="PREPARE → ANALYZE → VERIFY → HANDOFF"
+                />
+              </div>
+            </div>
+            <div class="module-link-hint" id="moduleSkillLinkHint">
+              保存后，绑定的 Skill 将注入复用该模组的 Agent 配置；点击主流程节点可按所选拓扑展开。
+            </div>
+          </section>
+          <div class="modal-foot">
+            <button class="btn" id="cancelResourceEditor" type="button">取消</button
+            ><button class="btn primary" id="saveResourceEditor" type="button">保存修改</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="modal-backdrop" id="flowToModuleModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="flowToModuleTitle">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">AI FLOW · CANDIDATE GOVERNANCE</div>
+            <h2 id="flowToModuleTitle">保存当前 AI 流程至候选库</h2>
+          </div>
+          <button class="modal-close" id="closeFlowToModule" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="flow-module-preview">
+            <div><b id="flowModuleNodeCount">0</b><span>流程节点</span></div>
+            <div><b id="flowModuleSkillCount">0</b><span>关联 Skills</span></div>
+            <div><b id="flowModuleQualityState">待律师审定</b><span>治理状态</span></div>
+          </div>
+          <div class="form-grid">
+            <div class="form-field full">
+              <label for="flowModuleName">模组名称</label><input id="flowModuleName" type="text" />
+            </div>
+            <div class="form-field">
+              <label for="flowModuleDomain">业务领域</label
+              ><input id="flowModuleDomain" type="text" />
+            </div>
+            <div class="form-field">
+              <label for="flowModuleVersion">候选版本</label
+              ><input id="flowModuleVersion" type="text" value="v0.1-candidate" />
+            </div>
+            <div class="form-field full">
+              <label for="flowModuleDepth">纵深层级 / 处理链</label
+              ><textarea id="flowModuleDepth"></textarea>
+            </div>
+            <div class="form-field full">
+              <label for="flowModuleGates">质量门禁 / 晋级条件</label
+              ><textarea id="flowModuleGates"></textarea>
+            </div>
+            <div class="form-field full">
+              <label for="flowModuleSkills">关联 Skills</label
+              ><input id="flowModuleSkills" type="text" />
+            </div>
+            <div class="form-field full">
+              <label for="flowModuleQuality">运行证据与律师评价</label
+              ><textarea
+                id="flowModuleQuality"
+                placeholder="填写实际运行结果、律师复核意见、异常与可复用边界"
+              ></textarea>
+            </div>
+          </div>
+          <div class="candidate-note">
+            <b>注意</b
+            ><span
+              >本次保存只会进入候选库。即使流程节点全部运行完成，也必须由律师完成审定门禁，才能进入正式模组库并供项目调用。</span
+            >
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="cancelFlowToModule" type="button">取消</button
+            ><button class="btn primary" id="saveFlowToModule" type="button">进入候选库</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="modal-backdrop" id="moduleReviewModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="moduleReviewTitle">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">LAWYER REVIEW · RELEASE GATE</div>
+            <h2 id="moduleReviewTitle">律师审定候选模组</h2>
+          </div>
+          <button class="modal-close" id="closeModuleReview" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="review-summary">
+            <div><b>候选模组</b><span id="reviewModuleName">—</span></div>
+            <div><b>业务领域</b><span id="reviewModuleDomain">—</span></div>
+            <div><b>运行证据</b><span id="reviewModuleEvidence">—</span></div>
+          </div>
+          <div class="review-checks">
+            <label class="review-check"
+              ><input class="module-review-check" type="checkbox" />输入、输出与适用边界清晰</label
+            >
+            <label class="review-check"
+              ><input class="module-review-check" type="checkbox" />纵深步骤及串并行关系合理</label
+            >
+            <label class="review-check"
+              ><input
+                class="module-review-check"
+                type="checkbox"
+              />质量门禁与人工升级条件充分</label
+            >
+            <label class="review-check"
+              ><input
+                class="module-review-check"
+                type="checkbox"
+              />Skill、知识来源与运行证据可追溯</label
+            >
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="moduleReviewer">审定律师</label
+              ><input id="moduleReviewer" type="text" value="周衍 · 合伙人" />
+            </div>
+            <div class="form-field">
+              <label for="moduleReviewVersion">正式版本</label
+              ><input id="moduleReviewVersion" type="text" value="v1.0" />
+            </div>
+            <div class="form-field full">
+              <label for="moduleReviewOpinion">审定意见 / 退回理由</label
+              ><textarea
+                id="moduleReviewOpinion"
+                placeholder="说明可复用边界、保留意见或需修改事项"
+              ></textarea>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn danger-btn" id="rejectCandidateModule" type="button">退回修改</button
+            ><button class="btn primary" id="approveCandidateModule" type="button">
+              审定并发布至正式库
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="modal-backdrop" id="skillDetailModal" hidden>
+      <section
+        class="modal skill-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="skillDetailTitle"
+      >
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow" id="skillDetailKicker">SKILL DEFINITION</div>
+            <h2 id="skillDetailTitle">Skill 详情</h2>
+          </div>
+          <button class="modal-close" id="closeSkillDetail" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body" id="skillDetailBody"><!-- filled by JS --></div>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- 模块按依赖顺序加载：utils → data → equity-catalog → api → engine → store →
+     canvas → detail → workspace → resources → editor → logs → settings → router → app -->
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/equity-catalog.js"></script>
+    <script src="assets/js/scenario-catalogs.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/engine.js"></script>
+    <script src="assets/js/store.js"></script>
+    <script src="assets/js/canvas.js"></script>
+    <script src="assets/js/detail.js"></script>
+    <script src="assets/js/workspace.js"></script>
+    <script src="assets/js/projects.js"></script>
+    <script src="assets/js/resources.js"></script>
+    <script src="assets/js/editor.js"></script>
+    <script src="assets/js/logs.js"></script>
+    <script src="assets/js/settings.js"></script>
+    <script src="assets/js/router.js"></script>
+    <script src="assets/js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "legal-meta-process",
+  "version": "0.5.0",
+  "private": true,
+  "description": "法律元流程 · 工作台前端原型（纯静态页面，开发工具链仅用于格式化与冒烟测试）",
+  "scripts": {
+    "serve": "python3 -m http.server 8901",
+    "format": "prettier --write \"assets/**/*.{js,css}\" index.html",
+    "format:check": "prettier --check \"assets/**/*.{js,css}\" index.html",
+    "test": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "prettier": "^3.6.2"
+  }
+}
