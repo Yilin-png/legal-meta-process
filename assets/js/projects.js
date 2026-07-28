@@ -148,13 +148,8 @@ function projectCardMarkup(key) {
 
 function flowNodeRowMarkup(node) {
   var stat = STAT[node.status] || STAT.todo,
-    originKind =
-      node.origin === "script"
-        ? "script"
-        : node.origin === "ai-generated"
-          ? "generated"
-          : "library",
-    originLabel = originKind === "script" ? "脚本" : originKind === "generated" ? "AI生成" : "模组";
+    originKind = originKindOf(node),
+    originLabel = originKindLabel(originKind);
   return (
     '<div class="flow-node-row' +
     (node.subflow ? " subflow" : "") +

@@ -31,6 +31,11 @@ await check(
 );
 await check("连线已渲染", async () => (await page.locator("#edges path").count()) >= 8);
 await check("编排概览已渲染", async () => (await page.locator("#detail .ov-chip").count()) >= 6);
+await check("图例含人工介入", async () => (await page.locator(".legend .sw.human").count()) === 1);
+await check(
+  "装配链路含人工介入门禁节点",
+  async () => (await page.locator("#canvas .node.human").count()) >= 1
+);
 
 // 节点详情 + IO 快照
 await page.locator('#canvas .node[data-id="n1"]').click();
@@ -78,6 +83,12 @@ await check("撤销后画布恢复", async () => (await page.locator("#canvas .n
 // 规则编辑器
 await page.locator("#openRuleEditorBtn").click();
 await check("规则编辑器打开", async () => page.locator("#ruleEditorModal").isVisible());
+await check("规则编辑器含人工介入阈值", async () =>
+  page.locator("#ruleHumanGateRisk").isVisible()
+);
+await check("规则编辑器含交付前强制签发开关", async () =>
+  page.locator("#ruleHumanGateBeforeDelivery").isChecked()
+);
 await page.locator("#saveRuleEditor").click();
 await page.waitForTimeout(1200);
 await check(
@@ -204,24 +215,98 @@ await check("子流程 skill 标签直达详情弹窗", async () =>
 await page.keyboard.press("Escape");
 await page.waitForTimeout(200);
 
-// 链路模拟运行
+// 人工介入：方式库自定义 + 插入门禁 + 节点编辑器配置
+await page.locator("#addInterventionBtn").click();
+await page.waitForTimeout(250);
+await check("插入人工介入弹窗打开", async () =>
+  page.locator("#interventionInsertModal").isVisible()
+);
+await check(
+  "介入方式下拉含 6 种内置方式",
+  async () => (await page.locator("#interventionInsertMode option").count()) >= 6
+);
+await page.locator("#interventionInsertLibraryBtn").click();
+await page.waitForTimeout(250);
+await check("人工介入方式库打开", async () =>
+  page.locator("#interventionLibraryModal").isVisible()
+);
+const modeCardsBefore = await page.locator(".intervention-mode-card").count();
+await check("内置介入方式卡片 >= 6", async () => modeCardsBefore >= 6);
+await page.locator("#interventionModeName").fill("客户确认");
+await page.locator("#interventionModeSummary").fill("对外方案需客户书面确认后方可继续推进");
+await page.locator("#interventionModeActor").fill("客户对接人");
+await page.locator("#interventionModeActions").fill("客户已确认\n退回修改后重发");
+await page.locator("#interventionModeForm").fill("确认人\n确认渠道与时间");
+await page.locator("#saveInterventionMode").click();
+await page.waitForTimeout(300);
+await check(
+  "自定义介入方式已新增",
+  async () => (await page.locator(".intervention-mode-card").count()) === modeCardsBefore + 1
+);
+await page.locator("#doneInterventionLibrary").click();
+await page.waitForTimeout(250);
+await check("新方式同步进介入方式下拉", async () =>
+  (await page.locator("#interventionInsertMode option").allTextContents()).includes("客户确认")
+);
+await page.locator("#interventionInsertMode").selectOption({ label: "客户确认" });
+await page.waitForTimeout(150);
+await check(
+  "选择方式后自动带出责任人模板",
+  async () => (await page.locator("#interventionInsertActor").inputValue()) === "客户对接人"
+);
+const nodesBeforeGate = await page.locator("#canvas .node").count();
+const humanBeforeGate = await page.locator("#canvas .node.human").count();
+await page.locator("#confirmInterventionInsert").click();
+await page.waitForTimeout(700);
+await check(
+  "人工介入节点已插入链路",
+  async () => (await page.locator("#canvas .node").count()) === nodesBeforeGate + 1
+);
+await check(
+  "人工介入节点数 +1",
+  async () => (await page.locator("#canvas .node.human").count()) === humanBeforeGate + 1
+);
+await check(
+  "详情面板显示人工介入区块",
+  async () => (await page.locator("#detail .intervention-panel").count()) === 1
+);
+await page.locator("#editNodeBtn").click();
+await page.waitForTimeout(250);
+await check("节点编辑器含人工介入配置区", async () =>
+  page.locator("#editInterventionSection").isVisible()
+);
+await check("人工介入节点的门禁不可关闭", async () =>
+  page.locator("#editInterventionEnabled").isDisabled()
+);
+await check(
+  "介入配置带出自定义动作",
+  async () =>
+    (await page.locator("#editInterventionActions").inputValue()).indexOf("客户已确认") >= 0
+);
+await page.locator("#cancelNodeEditor").click();
+await page.waitForTimeout(200);
+
+// 链路模拟运行（遇人工介入门禁应暂停并弹出处理台）
 await page.locator("#simulateRunBtn").click();
 await page.waitForTimeout(300);
 await check("模拟运行进入停止态按钮", async () =>
   (await page.locator("#simulateRunBtn").textContent()).includes("停止")
 );
-await page
-  .waitForFunction(
-    () => {
-      const m = document
-        .getElementById("progressText")
-        .textContent.match(/^(\d+) \/ (\d+) 已完成$/);
-      return m && m[1] === m[2];
-    },
-    null,
-    { timeout: 45000 }
-  )
-  .catch(() => null);
+let interventionPauses = 0;
+const runDeadline = Date.now() + 60000;
+while (Date.now() < runDeadline) {
+  const finished = await page.evaluate(() => {
+    const m = document.getElementById("progressText").textContent.match(/^(\d+) \/ (\d+) 已完成$/);
+    return !!m && m[1] === m[2];
+  });
+  if (finished) break;
+  if (await page.locator("#interventionActionModal").isVisible()) {
+    interventionPauses++;
+    await page.locator('#interventionActionBody [data-effect="pass"]').first().click();
+    await page.waitForTimeout(300);
+  } else await page.waitForTimeout(250);
+}
+await check("模拟运行在人工介入处暂停等待处理", async () => interventionPauses >= 2);
 await check("模拟运行完成（进度 N / N）", async () => {
   const m = (await page.locator("#progressText").textContent()).match(/^(\d+) \/ (\d+) 已完成$/);
   return !!m && m[1] === m[2];
@@ -237,6 +322,15 @@ await page
 await check("运行按钮恢复初始态", async () =>
   (await page.locator("#simulateRunBtn").textContent()).includes("模拟运行")
 );
+// 人工介入处理留痕
+await page.locator("#canvas .node.human").first().click();
+await page.waitForTimeout(350);
+await check(
+  "人工介入处理记录已留痕",
+  async () => (await page.locator("#detail .ip-records .ir-row").count()) >= 1
+);
+await page.locator("#backLink").click();
+await page.waitForTimeout(200);
 const equityProgress = await page.locator("#progressText").textContent();
 
 // 项目流程页：卡片、切换无损、全流程明细与版本恢复

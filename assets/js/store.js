@@ -22,6 +22,8 @@ var appState = {
   promptAssets: [],
   skillAssets: [],
   assetEdits: { modules: {}, knowledge: {}, scripts: {}, experts: {} },
+  interventionModes: cloneValue(DEFAULT_INTERVENTION_MODES),
+  interventions: {},
   nodeOverrides: {},
   nodeRuns: {},
   settings: Object.assign({}, DEFAULT_SETTINGS),
@@ -46,6 +48,11 @@ if (savedState) {
   appState.skillAssets = savedState.skillAssets || [];
   appState.nodeOverrides = savedState.nodeOverrides || {};
   appState.nodeRuns = savedState.nodeRuns || {};
+  appState.interventionModes =
+    Array.isArray(savedState.interventionModes) && savedState.interventionModes.length
+      ? savedState.interventionModes
+      : cloneValue(DEFAULT_INTERVENTION_MODES);
+  appState.interventions = savedState.interventions || {};
   appState.settings = Object.assign({}, DEFAULT_SETTINGS, savedState.settings || {});
   appState.flowVersions = savedState.flowVersions || [];
   appState.undoStack = savedState.undoStack || [];
@@ -116,25 +123,32 @@ function installGraphData(graph, restoreState) {
     if (!node.stableKey) node.stableKey = node.code;
     if (!node.origin)
       node.origin =
-        node.cat === "script"
-          ? "script"
-          : node.cat === "auto" || node.cat === "expert" || node.cat === "consult"
-            ? "library"
-            : "ai-generated";
+        node.cat === "human"
+          ? "human"
+          : node.cat === "script"
+            ? "script"
+            : node.cat === "auto" || node.cat === "expert" || node.cat === "consult"
+              ? "library"
+              : "ai-generated";
     if (!node.originRef)
       node.originRef =
         node.origin === "script"
           ? (node.res && node.res[0]) || "脚本库"
-          : node.origin === "library"
-            ? (node.res && node.res[0]) || "流程模组库"
-            : "AI-COMPOSED";
+          : node.origin === "human"
+            ? (node.intervention && node.intervention.modeName) || "人工介入"
+            : node.origin === "library"
+              ? (node.res && node.res[0]) || "流程模组库"
+              : "AI-COMPOSED";
     if (!node.generationReason)
       node.generationReason =
         node.origin === "script"
           ? "调用脚本库中已版本化的固定脚本"
-          : node.origin === "library"
-            ? "复用既有流程模组"
-            : "AI 依据任务画像动态生成";
+          : node.origin === "human"
+            ? "链路中的人工介入门禁"
+            : node.origin === "library"
+              ? "复用既有流程模组"
+              : "AI 依据任务画像动态生成";
+    if (node.cat === "human" || node.intervention) ensureNodeIntervention(node);
     if (!node.agent) node.agent = defaultAgent(node, graph.analysis || appState.analysis || {});
     NODES.push(node);
   });
@@ -149,7 +163,9 @@ function installGraphData(graph, restoreState) {
       delete safeOverride.parentId;
       delete safeOverride.subflow;
       delete safeOverride.professionalLine;
+      if (safeOverride.intervention == null) delete safeOverride.intervention;
       Object.assign(n, safeOverride);
+      if (n.cat === "human" || n.intervention) ensureNodeIntervention(n);
     }
     if (restoreState && appState.statuses[n.id] && !override) n.status = appState.statuses[n.id];
   });

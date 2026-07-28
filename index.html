@@ -419,10 +419,20 @@
                   >
                     <span class="sw consult"></span>专家会诊
                   </div>
+                  <div
+                    class="item"
+                    tabindex="0"
+                    data-tip="链路在此暂停，由具名责任人按既定介入方式放行、退回或升级并留痕。"
+                  >
+                    <span class="sw human"></span>人工介入
+                  </div>
                 </div>
                 <div class="canvas-tools">
                   <button class="tool-btn run-btn" id="simulateRunBtn" type="button">
                     ▶ 模拟运行
+                  </button>
+                  <button class="tool-btn" id="addInterventionBtn" type="button">
+                    ＋ 人工介入
                   </button>
                   <button class="tool-btn" id="canvasZoomOut" type="button" aria-label="缩小画布">
                     −
@@ -689,7 +699,9 @@
                 <div class="l">已存流程版本</div>
               </div>
             </div>
-            <div class="project-flow-grid" id="projectFlowGrid"><!-- filled by JS --></div>
+            <div class="project-flow-grid" id="projectFlowGrid">
+              <!-- filled by JS -->
+            </div>
             <section class="project-flow-detail" id="projectFlowDetail" hidden>
               <!-- filled by JS -->
             </section>
@@ -757,7 +769,8 @@
                 aria-selected="false"
                 data-module-shelf="candidate"
               >
-                候选库 <span class="count" id="candidateTabCount">0</span></button
+                候选库
+                <span class="count" id="candidateTabCount">0</span></button
               ><button
                 class="module-shelf-tab"
                 type="button"
@@ -1840,6 +1853,46 @@
               </div>
             </div>
           </div>
+          <div class="agent-form-section">
+            <div class="agent-form-title">
+              <h3>人工介入</h3>
+              <span>HUMAN-IN-THE-LOOP</span>
+              <button class="tool-btn" id="ruleInterventionLibraryBtn" type="button">
+                管理介入方式
+              </button>
+            </div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="ruleHumanGateRisk">自动插入人工介入的风险分</label
+                ><input id="ruleHumanGateRisk" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="ruleHumanGateSla">人工介入默认时限（小时）</label
+                ><input id="ruleHumanGateSla" type="number" min="0.5" step="0.5" />
+              </div>
+              <div class="form-field">
+                <label for="ruleDefaultInterventionMode">默认介入方式</label
+                ><select id="ruleDefaultInterventionMode" data-intervention-mode-select></select>
+              </div>
+              <div class="form-field">
+                <label for="ruleHumanGateTimeout">默认超时处理</label
+                ><select id="ruleHumanGateTimeout">
+                  <option value="block">阻断等待人工</option>
+                  <option value="auto-pass">超时自动放行</option>
+                  <option value="escalate">超时升级上级</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label class="rule-check"
+                  ><input id="ruleHumanGateBeforeDelivery" type="checkbox" />
+                  <span
+                    ><b>交付前强制人工签发</b><br />在成果生成与 Pandoc
+                    转换之间插入签发门禁，未签发不得对外交付。</span
+                  ></label
+                >
+              </div>
+            </div>
+          </div>
           <div class="modal-foot">
             <button class="btn" id="resetRuleEditor" type="button">恢复默认</button>
             <button class="btn" id="cancelRuleEditor" type="button">取消</button>
@@ -1982,6 +2035,7 @@
                   <option value="ai">AI 辅助</option>
                   <option value="expert">专家审阅</option>
                   <option value="consult">专家会诊</option>
+                  <option value="human">人工介入</option>
                 </select>
               </div>
               <div class="form-field">
@@ -1997,6 +2051,7 @@
                 ><select id="editNodeOrigin">
                   <option value="library">流程模组库</option>
                   <option value="ai-generated">AI 自动生成</option>
+                  <option value="human">人工介入方式</option>
                 </select>
               </div>
               <div class="form-field">
@@ -2134,6 +2189,88 @@
               </div>
             </div>
           </div>
+          <div class="agent-form-section intervention-section" id="editInterventionSection">
+            <div class="agent-form-title">
+              <h3>人工介入</h3>
+              <span>HUMAN-IN-THE-LOOP</span>
+              <button class="tool-btn" id="editInterventionLibraryBtn" type="button">
+                管理介入方式
+              </button>
+            </div>
+            <div class="intervention-explainer">
+              为本节点挂一道人工门禁：链路推进到这里时按所选「介入方式」暂停，由责任人在处理台选择动作并留痕。动作名含「退回
+              / 驳回 / 终止」视为退回，含「升级 / 会诊」视为升级，其余视为放行。
+            </div>
+            <div class="form-grid">
+              <div class="form-field full">
+                <label class="rule-check"
+                  ><input id="editInterventionEnabled" type="checkbox" />
+                  <span
+                    ><b>本节点需要人工介入</b><br />执行类型选择「人工介入」时强制启用。<span
+                      id="editInterventionForcedHint"
+                      class="forced-hint"
+                      hidden
+                      >当前为人工介入节点，门禁不可关闭。</span
+                    ></span
+                  ></label
+                >
+              </div>
+              <div class="form-field">
+                <label for="editInterventionMode">介入方式</label
+                ><select id="editInterventionMode" data-intervention-mode-select></select>
+              </div>
+              <div class="form-field">
+                <label for="editInterventionActor">责任人 / 角色</label
+                ><input id="editInterventionActor" type="text" />
+              </div>
+              <div class="form-field">
+                <label for="editInterventionTrigger">触发方式</label
+                ><select id="editInterventionTrigger">
+                  <option value="always">始终介入</option>
+                  <option value="risk">风险阈值触发</option>
+                  <option value="manual">仅人工发起</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editInterventionRisk">触发风险阈值</label
+                ><input id="editInterventionRisk" type="number" min="0" max="100" />
+              </div>
+              <div class="form-field">
+                <label for="editInterventionSla">处理时限（小时）</label
+                ><input id="editInterventionSla" type="number" min="0.5" step="0.5" />
+              </div>
+              <div class="form-field">
+                <label for="editInterventionTimeout">超时处理</label
+                ><select id="editInterventionTimeout">
+                  <option value="block">阻断等待人工</option>
+                  <option value="auto-pass">超时自动放行</option>
+                  <option value="escalate">超时升级上级</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="editInterventionActions">可选动作</label
+                ><textarea id="editInterventionActions" placeholder="每行一项"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="editInterventionForm">需人工填写字段</label
+                ><textarea id="editInterventionForm" placeholder="每行一项"></textarea>
+              </div>
+              <div class="form-field">
+                <label for="editInterventionChannel">通知渠道</label
+                ><input id="editInterventionChannel" type="text" />
+              </div>
+              <div class="form-field">
+                <label class="rule-check"
+                  ><input id="editInterventionBlocking" type="checkbox" />
+                  <span><b>阻断链路</b><br />关闭后门禁并行推进，仅生成待办与留痕。</span></label
+                >
+              </div>
+              <div class="form-field full">
+                <label for="editInterventionNote">介入说明 / 交办要点</label
+                ><textarea id="editInterventionNote"></textarea>
+              </div>
+            </div>
+          </div>
           <div class="modal-foot">
             <button class="btn" id="cancelNodeEditor" type="button">取消</button>
             <button class="btn primary" id="saveNodeEditor" type="button">保存节点</button>
@@ -2141,6 +2278,202 @@
         </div>
       </section>
     </div>
+    <div class="modal-backdrop" id="interventionLibraryModal" hidden>
+      <section
+        class="modal intervention-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="interventionLibraryTitle"
+      >
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">HUMAN INTERVENTION · MODE LIBRARY</div>
+            <h2 id="interventionLibraryTitle">人工介入方式库</h2>
+          </div>
+          <button class="modal-close" id="closeInterventionLibrary" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-explainer">
+            <b>介入方式</b
+            >定义了「人工怎么介入」：谁来处理、可以做哪些动作、需要填写什么、时限多久、超时如何处理。内置
+            6 种方式可直接修改，也可新增自定义方式；节点编辑器与插入门禁时都从这里取值。
+          </div>
+          <div class="intervention-library-layout">
+            <div class="intervention-mode-list" id="interventionModeList"></div>
+            <div class="intervention-mode-form">
+              <div class="agent-form-title">
+                <h3 id="interventionModeFormTitle">新增自定义介入方式</h3>
+                <span>MODE</span>
+              </div>
+              <div class="form-grid">
+                <div class="form-field full">
+                  <label for="interventionModeName">方式名称 *</label
+                  ><input id="interventionModeName" type="text" placeholder="例如：客户确认" />
+                </div>
+                <div class="form-field full">
+                  <label for="interventionModeSummary">适用说明</label
+                  ><textarea
+                    id="interventionModeSummary"
+                    placeholder="说明这种介入方式解决什么问题、什么时候用"
+                  ></textarea>
+                </div>
+                <div class="form-field">
+                  <label for="interventionModeActor">默认责任人 / 角色</label
+                  ><input id="interventionModeActor" type="text" />
+                </div>
+                <div class="form-field">
+                  <label for="interventionModeChannel">通知渠道</label
+                  ><input id="interventionModeChannel" type="text" />
+                </div>
+                <div class="form-field">
+                  <label for="interventionModeSla">默认时限（小时）</label
+                  ><input id="interventionModeSla" type="number" min="0.5" step="0.5" />
+                </div>
+                <div class="form-field">
+                  <label for="interventionModeTimeout">超时处理</label
+                  ><select id="interventionModeTimeout">
+                    <option value="block">阻断等待人工</option>
+                    <option value="auto-pass">超时自动放行</option>
+                    <option value="escalate">超时升级上级</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="interventionModeActions">可选动作</label
+                  ><textarea
+                    id="interventionModeActions"
+                    placeholder="每行一项；含「退回/驳回/终止」按退回处理，含「升级/会诊」按升级处理"
+                  ></textarea>
+                </div>
+                <div class="form-field">
+                  <label for="interventionModeForm">需人工填写字段</label
+                  ><textarea id="interventionModeForm" placeholder="每行一项"></textarea>
+                </div>
+                <div class="form-field full">
+                  <label for="interventionModeEvidence">留痕要求</label
+                  ><textarea id="interventionModeEvidence"></textarea>
+                </div>
+                <div class="form-field full">
+                  <label class="rule-check"
+                    ><input id="interventionModeBlocking" type="checkbox" />
+                    <span
+                      ><b>默认阻断链路</b><br />关闭后该方式仅生成待办与留痕，链路继续推进。</span
+                    ></label
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="resetInterventionMode" type="button">清空</button>
+            <button class="btn" id="doneInterventionLibrary" type="button">完成</button>
+            <button class="btn primary" id="saveInterventionMode" type="button">
+              保存介入方式
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="interventionInsertModal" hidden>
+      <section
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="interventionInsertTitle"
+      >
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">HUMAN INTERVENTION · INSERT NODE</div>
+            <h2 id="interventionInsertTitle">在链路中加入人工介入</h2>
+          </div>
+          <button class="modal-close" id="closeInterventionInsert" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-explainer">
+            介入节点会插在所选节点之后，原有下游连线自动改由介入节点转发；链路推进到这里时按介入方式暂停等待人工处理。
+          </div>
+          <div class="form-grid">
+            <div class="form-field full">
+              <label for="interventionInsertAfter">插入位置（置于该节点之后）</label
+              ><select id="interventionInsertAfter"></select>
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertMode">介入方式</label
+              ><select id="interventionInsertMode" data-intervention-mode-select></select>
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertLabel">节点名称</label
+              ><input id="interventionInsertLabel" type="text" />
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertActor">责任人 / 角色</label
+              ><input id="interventionInsertActor" type="text" />
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertTrigger">触发方式</label
+              ><select id="interventionInsertTrigger">
+                <option value="always">始终介入</option>
+                <option value="risk">风险阈值触发</option>
+                <option value="manual">仅人工发起</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertRisk">触发风险阈值</label
+              ><input id="interventionInsertRisk" type="number" min="0" max="100" value="70" />
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertSla">处理时限（小时）</label
+              ><input id="interventionInsertSla" type="number" min="0.5" step="0.5" />
+            </div>
+            <div class="form-field">
+              <label for="interventionInsertTimeout">超时处理</label
+              ><select id="interventionInsertTimeout">
+                <option value="block">阻断等待人工</option>
+                <option value="auto-pass">超时自动放行</option>
+                <option value="escalate">超时升级上级</option>
+              </select>
+            </div>
+            <div class="form-field full">
+              <p class="intervention-note" id="interventionInsertHint"></p>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" id="interventionInsertLibraryBtn" type="button">
+              管理介入方式
+            </button>
+            <button class="btn" id="cancelInterventionInsert" type="button">取消</button>
+            <button class="btn primary" id="confirmInterventionInsert" type="button">
+              插入人工介入
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="interventionActionModal" hidden>
+      <section
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="interventionActionTitle"
+      >
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow" id="interventionActionKicker">HUMAN INTERVENTION</div>
+            <h2 id="interventionActionTitle">人工介入处理台</h2>
+          </div>
+          <button class="modal-close" id="closeInterventionAction" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div class="modal-body" id="interventionActionBody"></div>
+      </section>
+    </div>
+
     <div class="modal-backdrop" id="resourceEditorModal" hidden>
       <section class="modal" role="dialog" aria-modal="true" aria-labelledby="resourceEditorTitle">
         <div class="modal-head">
@@ -2393,6 +2726,7 @@
     <script src="assets/js/scenario-catalogs.js"></script>
     <script src="assets/js/api.js"></script>
     <script src="assets/js/engine.js"></script>
+    <script src="assets/js/intervention.js"></script>
     <script src="assets/js/store.js"></script>
     <script src="assets/js/canvas.js"></script>
     <script src="assets/js/detail.js"></script>

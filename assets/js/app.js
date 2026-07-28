@@ -30,6 +30,7 @@ function initMvp() {
   initFlowToModule();
   initFlowEditor();
   initRuleEditor();
+  initInterventions();
   initCanvasControls();
   initLogs();
   initProjectSwitcher();
@@ -76,6 +77,9 @@ function initMvp() {
       if (!document.getElementById("moduleReviewModal").hidden) closeModuleReview();
       if (!document.getElementById("ruleEditorModal").hidden) closeRuleEditor();
       if (!document.getElementById("skillDetailModal").hidden) closeSkillDetail();
+      if (!document.getElementById("interventionLibraryModal").hidden) closeInterventionLibrary();
+      if (!document.getElementById("interventionInsertModal").hidden) closeInterventionInsert();
+      if (!document.getElementById("interventionActionModal").hidden) closeInterventionAction();
       closePhase3Depth();
       if (canvasPanel.classList.contains("canvas-fullscreen")) toggleCanvasFullscreen(true);
     }

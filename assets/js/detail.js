@@ -23,18 +23,28 @@ function phaseForNode(n) {
 function ensureNodeParams(n) {
   if (!n.params)
     n.params = {
-      priority: n.cat === "consult" ? "P0" : n.cat === "expert" ? "P1" : "P2",
+      priority: n.cat === "consult" || n.cat === "human" ? "P0" : n.cat === "expert" ? "P1" : "P2",
       autonomy:
-        n.cat === "script" || n.cat === "auto"
+        n.cat === "script" || n.cat === "auto" || n.cat === "human"
           ? 0
           : n.cat === "ai"
             ? 70
             : n.cat === "expert"
               ? 25
               : 10,
-      riskThreshold: n.cat === "consult" ? "重大" : n.cat === "expert" ? "高" : "中",
-      hours: n.cat === "expert" ? 4 : n.cat === "consult" ? 2 : n.cat === "script" ? 0.5 : 1,
-      reviewRequired: n.cat === "expert" || n.cat === "consult"
+      riskThreshold:
+        n.cat === "consult" ? "重大" : n.cat === "expert" || n.cat === "human" ? "高" : "中",
+      hours:
+        n.cat === "expert"
+          ? 4
+          : n.cat === "consult"
+            ? 2
+            : n.cat === "script"
+              ? 0.5
+              : n.cat === "human"
+                ? 1
+                : 1,
+      reviewRequired: n.cat === "expert" || n.cat === "consult" || n.cat === "human"
     };
   return n.params;
 }
@@ -47,12 +57,16 @@ function executionClassText(n) {
         ? "AI 辅助：概率模型负责理解、匹配或起草，结论需来源追踪与人工门禁。"
         : n.cat === "expert"
           ? "专业判断：由具名律师或专家承担判断责任，可使用 AI 作为辅助工具。"
-          : "会诊决策：汇集多专业立场，记录共识、保留意见和升级决策。";
+          : n.cat === "human"
+            ? "人工介入：链路在此暂停，由具名责任人按既定介入方式作出放行、退回或升级决定并留痕，机器不得越过。"
+            : "会诊决策：汇集多专业立场，记录共识、保留意见和升级决策。";
 }
 function nodeAutonomyControl(n, params) {
-  return n.cat === "script" || n.cat === "auto"
-    ? '<div class="param-row"><label>执行确定性</label><span class="mono">100% · ' +
-        (n.cat === "script" ? "版本锁定" : "规则锁定") +
+  return n.cat === "script" || n.cat === "auto" || n.cat === "human"
+    ? '<div class="param-row"><label>执行确定性</label><span class="mono">' +
+        (n.cat === "human"
+          ? "0% · 人工决定"
+          : "100% · " + (n.cat === "script" ? "版本锁定" : "规则锁定")) +
         "</span></div>"
     : '<div class="param-row"><label for="nodeAutonomy">AI 自主度</label><div class="param-range"><input id="nodeAutonomy" type="range" min="0" max="100" value="' +
         params.autonomy +
@@ -64,9 +78,77 @@ function nodeAutonomyControl(n, params) {
 function nodeOriginText(n) {
   return n.origin === "script"
     ? "脚本库 · " + (n.originRef || "固定脚本")
-    : n.origin === "ai-generated"
-      ? "AI 自动生成 · " + (n.generationReason || n.originRef)
-      : "流程模组库 · " + (n.originRef || "未命名模组");
+    : n.origin === "human"
+      ? "人工介入方式 · " + (n.originRef || "人工介入")
+      : n.origin === "ai-generated"
+        ? "AI 自动生成 · " + (n.generationReason || n.originRef)
+        : "流程模组库 · " + (n.originRef || "未命名模组");
+}
+/** 节点详情中的人工介入区块：配置摘要 + 处理记录 + 处理入口。 */
+function interventionPanelMarkup(n) {
+  var config = typeof ensureNodeIntervention === "function" ? ensureNodeIntervention(n) : null;
+  if (!config) return "";
+  var records = interventionRecords(n),
+    active = interventionActive(n);
+  return (
+    '<div class="intervention-panel' +
+    (active ? " active" : "") +
+    '"><div class="node-param-title"><b>人工介入</b><span>' +
+    (config.enabled ? (active ? "本次生效" : "已配置 · 本次不拦截") : "已停用") +
+    "</span></div>" +
+    '<div class="ip-grid"><div><span>介入方式</span><b>' +
+    escapeHtml(config.modeName) +
+    "</b></div><div><span>责任人</span><b>" +
+    escapeHtml(config.actor) +
+    "</b></div><div><span>触发方式</span><b>" +
+    escapeHtml(INTERVENTION_TRIGGERS[config.trigger]) +
+    (config.trigger === "risk" ? "（≥ " + config.riskThreshold + "）" : "") +
+    "</b></div><div><span>时限</span><b>" +
+    config.slaHours +
+    " 小时</b></div><div><span>超时处理</span><b>" +
+    escapeHtml(INTERVENTION_TIMEOUTS[config.timeoutPolicy]) +
+    "</b></div><div><span>是否阻断</span><b>" +
+    (config.blocking ? "阻断链路" : "并行不阻断") +
+    "</b></div></div>" +
+    '<div class="ip-actions-line">可选动作：' +
+    config.actions
+      .map(function (action) {
+        return (
+          '<span class="im-action ' +
+          interventionActionEffect(action) +
+          '">' +
+          escapeHtml(action) +
+          "</span>"
+        );
+      })
+      .join("") +
+    "</div>" +
+    (config.note ? '<p class="ip-note">' + escapeHtml(config.note) + "</p>" : "") +
+    (records.length
+      ? '<div class="ip-records"><b>处理记录 · ' +
+        records.length +
+        " 条</b>" +
+        records
+          .slice(-3)
+          .reverse()
+          .map(function (item) {
+            return (
+              '<div class="ir-row"><span class="ir-time">' +
+              escapeHtml(new Date(item.at).toLocaleString("zh-CN", { hour12: false })) +
+              '</span><span class="im-action ' +
+              item.effect +
+              '">' +
+              escapeHtml(item.action) +
+              '</span><span class="ir-actor">' +
+              escapeHtml(item.actor) +
+              "</span></div>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : '<div class="ip-records empty">尚无处理记录。</div>') +
+    '<button class="btn primary ip-handle" id="handleInterventionBtn" type="button">处理人工介入</button></div>'
+  );
 }
 function ensureNodeRun(n) {
   var scenario = appState.scenario,
@@ -209,15 +291,19 @@ function renderDetail(n) {
     '<span class="badge ' +
     (n.origin === "script"
       ? "origin-script"
-      : n.origin === "ai-generated"
-        ? "origin-generated"
-        : "origin-library") +
+      : n.origin === "human"
+        ? "origin-human"
+        : n.origin === "ai-generated"
+          ? "origin-generated"
+          : "origin-library") +
     '">' +
     (n.origin === "script"
       ? "脚本库调用"
-      : n.origin === "ai-generated"
-        ? "AI 自动生成"
-        : "流程库复用") +
+      : n.origin === "human"
+        ? "人工介入门禁"
+        : n.origin === "ai-generated"
+          ? "AI 自动生成"
+          : "流程库复用") +
     "</span>";
   badges += '<span class="badge ' + st.c + '">' + st.t + "</span>";
   var res = n.res
@@ -294,6 +380,7 @@ function renderDetail(n) {
     (params.reviewRequired ? " checked" : "") +
     "> 必须经律师确认</label></div>" +
     "</div>" +
+    interventionPanelMarkup(n) +
     '<div class="node-actions"><button class="btn primary" id="advanceNode" type="button">' +
     (n.status === "todo" ? "启动节点" : n.status === "active" ? "标记完成" : "重新打开") +
     '</button><button class="btn" id="editNodeBtn" type="button">编辑节点</button><button class="btn danger-btn" id="deleteNodeBtn" type="button">删除节点</button></div>' +
@@ -331,6 +418,12 @@ function renderDetail(n) {
     editNode.addEventListener("click", function (ev) {
       ev.stopPropagation();
       openNodeEditor(n);
+    });
+  var handleIntervention = document.getElementById("handleInterventionBtn");
+  if (handleIntervention)
+    handleIntervention.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      openInterventionAction(n);
     });
   var deleteNode = document.getElementById("deleteNodeBtn");
   if (deleteNode)
@@ -383,13 +476,16 @@ function renderOverview() {
   var rule = getOrchestrationRule(),
     scenario = SCENARIOS[appState.scenario] || SCENARIOS.general,
     analysis = appState.analysis || analyzeLegalTask(appState.task, currentAttachments());
-  var counts = { auto: 0, script: 0, ai: 0, expert: 0, consult: 0 },
-    origins = { library: 0, script: 0, generated: 0 },
-    parallelCount = 0;
+  var counts = { auto: 0, script: 0, ai: 0, expert: 0, consult: 0, human: 0 },
+    origins = { library: 0, script: 0, generated: 0, human: 0 },
+    parallelCount = 0,
+    activeGates = 0;
   NODES.forEach(function (n) {
-    counts[n.cat]++;
+    counts[n.cat] = (counts[n.cat] || 0) + 1;
     if (n.professionalLine) parallelCount++;
+    if (typeof interventionActive === "function" && interventionActive(n)) activeGates++;
     if (n.origin === "script") origins.script++;
+    else if (n.origin === "human") origins.human++;
     else if (n.origin === "ai-generated") origins.generated++;
     else origins.library++;
   });
@@ -434,6 +530,7 @@ function renderOverview() {
     chip(parallelCount, "并行专业 Agent") +
     chip(appState.selected.experts.length || 5, "参与专家") +
     chip(counts.consult, "专家会诊") +
+    chip(activeGates, "人工介入门禁") +
     chip(appState.selected.modules.length || 6, "流程模组") +
     chip(appState.selected.scripts.length || counts.script, "固定脚本") +
     chip(appState.selected.knowledge.length || 3, "知识库引用") +
@@ -469,13 +566,16 @@ function renderOverview() {
     origins.script +
     " 个固定脚本，AI 生成 " +
     origins.generated +
-    " 个节点；点击任一节点可查看过程输入与输出。</p>" +
+    " 个节点，设置 " +
+    activeGates +
+    " 处本次生效的人工介入门禁；点击任一节点可查看过程输入与输出。</p>" +
     '<div class="ov-legend">' +
     legRow("auto", "规则自动化", counts.auto) +
     legRow("script", "固定脚本", counts.script) +
     legRow("ai", "AI 辅助", counts.ai) +
     legRow("expert", "专家审阅", counts.expert) +
     legRow("consult", "专家会诊", counts.consult) +
+    legRow("human", "人工介入", counts.human) +
     "</div>";
 }
 function chip(num, lab) {
