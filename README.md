@@ -191,7 +191,7 @@ Settings → Secrets 添加：
 | `CLOUDFLARE_API_TOKEN` | 权限含 `Account.Cloudflare Workers` 编辑 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账号 ID |
 
-首次发布后地址为 `https://legal-meta-process.<account>.workers.dev`。也可在
+首次发布后地址为 `https://legal-meta-process.<subdomain>.workers.dev`。也可在
 Workers 控制台绑定自定义域名。
 
 接入真实后端时：在 `wrangler.toml` 打开 `main`、`assets.binding` 与
