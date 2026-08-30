@@ -1,0 +1,14 @@
+# 法律元流程 · Cloudflare Workers（静态资源）
+#
+# 当前只托管静态前端。接入后端时取消注释 main / binding / run_worker_first，
+# 把 POST /api/orchestrate 与 GET|PUT /api/workspace/state 接到 worker/index.js。
+
+name = "legal-meta-process"
+compatibility_date = "2026-08-30"
+# main = "worker/index.js"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+# binding = "ASSETS"
+# run_worker_first = ["/api/*"]

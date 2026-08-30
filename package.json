@@ -5,6 +5,9 @@
   "description": "法律元流程 · 工作台前端原型（纯静态页面，开发工具链仅用于格式化与冒烟测试）",
   "scripts": {
     "serve": "python3 -m http.server 8901",
+    "build:cf": "node scripts/prepare-dist.mjs",
+    "preview:cf": "npm run build:cf && npx --yes wrangler@4 dev",
+    "deploy": "npm run build:cf && npx --yes wrangler@4 deploy",
     "format": "prettier --write \"assets/**/*.{js,css}\" index.html",
     "format:check": "prettier --check \"assets/**/*.{js,css}\" index.html",
     "test": "node tests/smoke.mjs"
