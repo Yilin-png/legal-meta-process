@@ -59,7 +59,9 @@ python3 -m http.server 8080
 │       └── app.js          # 启动入口（initMvp + 载入动画）
 ├── tests/smoke.mjs         # Playwright 冒烟测试（29 项交互走查）
 ├── package.json            # 开发工具链（prettier / playwright，页面本体零依赖）
-└── .prettierrc.json
+├── wrangler.toml           # Cloudflare Workers 静态资源部署
+├── worker/index.js        # 预留边缘入口（默认未启用；接入 /api 时打开）
+└── scripts/prepare-dist.mjs # 打包公开静态资源到 dist/
 ```
 
 **脚本模块化约定**：为保持「双击 index.html 即可运行」（`file://` 下 ES Module 会被 CORS
@@ -164,12 +166,44 @@ GET /api/skills         → SKILL_CATALOG 形状（含 prompt / schema / 质检�
   （页面内已有提示文案）。
 - **专家网络**：「邀请专家」目前写入本地档案，可对接律所人员目录与档期系统。
 
+## 发布到 Cloudflare
+
+选用 **Workers + Static Assets**，不用 Pages。
+
+当前原型是纯静态页（hash 路由、数据在 `localStorage`），Workers 可以直接托管
+`dist/`，静态资源请求不计费，和 Pages 一样。选 Workers 是因为仓库已经把后端收敛到
+两个替换点（`LMPApi`、`analyzeLegalTask` / `assembleWorkflow`）：下一步把编排 API、
+状态持久化、附件解析接到同一个 Worker 即可，不必再从 Pages 迁一次。Cloudflare 对新项目
+也推荐从 Workers 起步；Pages 仍可用，但新能力优先落在 Workers。
+
+```bash
+npx wrangler login
+npm run deploy                 # 打包 dist/ 并 wrangler deploy
+# 本地预览边缘行为
+npx wrangler@4 dev --assets dist
+```
+
+GitHub Actions（`.github/workflows/deploy.yml`）在 `main` 上自动发布。请在仓库
+Settings → Secrets 添加：
+
+| Secret | 说明 |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | 权限含 `Account.Cloudflare Workers` 编辑 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账号 ID |
+
+首次发布后地址为 `https://legal-meta-process.<account>.workers.dev`。也可在
+Workers 控制台绑定自定义域名。
+
+接入真实后端时：在 `wrangler.toml` 打开 `main`、`assets.binding` 与
+`run_worker_first = ["/api/*"]`，在 `worker/index.js` 实现 README 中的端点。
+
 ## 开发
 
 ```bash
 npm install          # 安装 prettier 与 playwright（仅开发用）
 npm run format       # 统一代码格式
 npm test             # 冒烟测试：需本地 8901 端口静态服务与 Chromium
+npm run build:cf     # 生成 Cloudflare 发布目录 dist/
 ```
 
 冒烟测试走查全部路由与核心交互（编排、滑杆重装配、撤销、规则编辑、导出下载、
